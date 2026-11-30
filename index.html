@@ -10,16 +10,14 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0e0f12; font-family:"Segoe UI", "Helvetica Neue", Arial, sans-serif; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 
-  /* ---------- Landscape-only stage ----------
-     The game is NEVER presented in portrait. The whole stage (3D view,
-     top bar, HUD, touch controls, start card) lives inside #stage.
-     - Landscape viewport: stage fills the viewport, unrotated.
-     - Portrait viewport: stage is sized to the SWAPPED viewport
-       (width = viewport height, height = viewport width) and rotated
-       90°, so it still presents as a full-bleed landscape surface —
-       the player physically turns the phone sideways to play.
-     A CSS transform on #stage also makes it the containing block for
-     its absolutely-positioned children, so everything rotates together. */
+  /* ---------- Dynamic-orientation stage ----------
+     The whole stage (3D view, top bar, HUD, touch controls, start
+     card) lives inside #stage, which simply fills the live viewport
+     in WHATEVER orientation the device is in — no rotation transform
+     anywhere. Portrait viewports get the upright portrait layout
+     below; landscape viewports get the standard layout; a mid-session
+     turn reflows everything via the resize/orientationchange-driven
+     layout() in the script. */
   #stage {
     position:fixed; left:50%; top:50%;
     width:100vw; height:100vh; width:100dvw; height:100dvh;
@@ -27,15 +25,18 @@
     transform-origin:center center;
     overflow:hidden; background:#0e0f12;
   }
+  /* Upright portrait layout: HUD cluster at the top (nav panel keeps
+     the top-right corner), both sticks at the bottom corners within
+     thumb reach, and the start card / panels stack in a single column
+     that fits the narrow viewport with no sideways text or overflow. */
   @media (orientation: portrait) {
-    #stage {
-      width:100vh; height:100vw; width:100dvh; height:100dvw;
-      transform:translate(-50%,-50%) rotate(90deg);
-    }
-    /* Stage is actually wide in this mode (viewport height), so the
-       start card keeps its two-column control grid and stays short
-       enough to read while the phone is held sideways. */
-    #startCard .ctlGrid { grid-template-columns:1fr 1fr; }
+    #topCluster { max-width:calc(100% - 128px); }
+    #statsPanel { justify-content:flex-start; }
+    #navPanel { min-width:96px; }
+    .stick { bottom:calc(20px + env(safe-area-inset-bottom, 0px)); }
+    #startCard .ctlGrid { grid-template-columns:1fr; }
+    #banner { white-space:normal; }
+    #splitFlash { white-space:normal; }
   }
 
   #game { position:absolute; inset:0; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
@@ -68,7 +69,7 @@
     box-shadow:0 2px 10px rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.08);
   }
   /* Stats + the CAM/LOOK/RST/FS icon cluster anchor to the TOP-LEFT
-     CORNER (Fayek, Nov 29: the cluster sat mid-edge in the rotated
+     CORNER (Fayek, Nov 29: the cluster sat mid-edge in an earlier
      presentation — it belongs in a corner, alongside the stats
      strip's end). Both bottom corners belong ONLY to the sticks.
      The cluster max-width reserves clearance so the four-button row
@@ -124,8 +125,8 @@
   /* Camera-mode toast (Fayek, Nov 29: the persistent centred CAM pill
      is gone entirely). On a camera toggle only, a small one-word toast
      ("CHASE" / "FPV") flashes in the TOP-LEFT corner — inside
-     #topCluster, so it sits beside the stats strip / icon cluster and
-     the portrait rotation carries it with the stage — then fades out
+     #topCluster, so it sits beside the stats strip / icon cluster in
+     every orientation — then fades out
      completely within ~1s (fully gone by 1.2s). Between toggles it is
      invisible and takes no space. */
   #camToast {
@@ -240,11 +241,10 @@
     .ctlGrid { grid-template-columns:1fr; }
   }
 
-  /* Short stage — a phone held sideways, whether the stage got there by
-     rotation (portrait viewport) or a real landscape viewport: compact
-     the start card so the whole card, Play included, fits the stage
-     height with no scrolling. */
-  @media (orientation: portrait), (max-height: 520px) {
+  /* Short stage — a phone held sideways (real landscape viewport):
+     compact the start card so the whole card, Play included, fits the
+     stage height with no scrolling. */
+  @media (max-height: 520px) {
     #startCard { max-width:640px; padding:8px 14px 6px; }
     #startCard h1 { font-size:18px; margin-bottom:2px; }
     #startCard p.sub { font-size:12px; margin-bottom:4px; line-height:1.3; }
@@ -341,12 +341,12 @@
     .calGrid { grid-template-columns:repeat(4,1fr); }
     .passPrem { flex-basis:84px; }
   }
-  /* Short stage (phone held sideways, rotated or real landscape): the
+  /* Short stage (phone held sideways, real landscape): the
      start card is nearly full of the original content, so the v3 block
      compacts to fit under the Play button without scrolling — the chip
      becomes one horizontal strip and all eight buttons share one row
      (the stage is wide in this presentation, so width is plentiful). */
-  @media (orientation: portrait), (max-height: 520px) {
+  @media (max-height: 520px) {
     /* The course row added a row to the card; give the card nearly the
        full stage height and tighten the v3 rows so the whole button
        block (course picker + mode/panel buttons) fits without the
@@ -469,7 +469,7 @@
     </div>
     <p class="fine">🎓 <b>Learn mode:</b> crashes put you back at the last gate with +5s — the full Roblox version's ranked runs end on a crash.</p>
     <p class="fine">📱 On touch screens there are just two sticks: <b>left stick — climb + turn</b>, <b>right stick — forward + strafe</b>. Push the right stick all the way in any direction to flip that way; ease it back to centre before flipping again. The 📷 and ↺ icons at the top switch the camera and reset to the pad. Timer starts when you cross Gate 1. Slow brushes are forgiven — fly the gaps, not over the canopy. 🌲</p>
-    <p class="fine">🔄 <b>Landscape only:</b> this game plays sideways — if it looks rotated, turn your phone so the game sits upright.</p>
+    <p class="fine">🔄 <b>Any orientation:</b> play holding your phone upright or sideways — turn it mid-flight and the game follows you.</p>
   </div>
 </div>
 
@@ -529,6 +529,14 @@ var TUNE = {
   TiltChase: 7.0,              // exponential chase rate
   YawRate: 1.9,                // rad/s
   TiltFromYaw: 0.34,           // rad of auto-bank at full yaw input
+  DiveEnterPitch: 0.95,        // dive entry: right stick fully forward (inPitch >= this)
+  DiveEnterClimb: -0.7,        // dive entry: throttle pulled low (climb <= this)
+  DiveEnterHold: 0.10,         // s the entry combo must be held before the dive engages
+  DivePitchMax: 0.95,          // rad of extra nose-over pitch at full dive (~54 deg)
+  DivePitchRate: 3.8,          // rad/s pitch-over speed on dive entry
+  DiveRecoverRate: 3.2,        // rad/s dive pitch slew back to 0 on exit
+  DiveDragY: 1.1,              // vertical drag coefficient at full dive pitch (terminal sink ~178 st/s)
+  DiveVelYMin: -190,           // vertical velocity floor while diving (replaces -46)
   CrashSpeed: 27,              // studs/s
   World: 1400, TreeCount: 650, RockCount: 110, GateCount: 10,
   CorridorClear: 30, PadClear: 34
@@ -876,22 +884,16 @@ function scatterExplore(){
   }
 }
 
-// ---------- Landscape-only stage ----------
-// #stage is rotated 90° by CSS whenever the viewport is portrait, so the
-// renderer's size is the STAGE's size (swapped in portrait), never the
-// raw window size. stageRotated mirrors the CSS (orientation: portrait)
-// media query exactly and drives the input-axis remapping for the sticks.
+// ---------- Dynamic-orientation stage ----------
+// #stage fills the live viewport in whatever orientation the device
+// is in — there is no rotated mode and no axis remapping anywhere.
+// The renderer's size is the STAGE's size, read fresh on every
+// resize / orientationchange via layout() below.
 var stageEl = document.getElementById('stage');
-var stageRotated = false;
-function refreshStageOrientation(){
-  stageRotated = window.matchMedia ? window.matchMedia('(orientation: portrait)').matches
-                                   : (window.innerHeight >= window.innerWidth);
-}
 function stageSize(){
   return { w: stageEl.clientWidth  || window.innerWidth,
            h: stageEl.clientHeight || window.innerHeight };
 }
-refreshStageOrientation();
 
 // ---------- Three.js scene — flat, blocky, bright: the Roblox look ----------
 var container = document.getElementById('game');
@@ -1346,6 +1348,15 @@ var START_GIMBAL = state.gimbal;
 var FLIP_DUR = 0.45, FLIP_TRIGGER = 0.95, FLIP_REARM = 0.5;
 var flip = { active:false, axis:'pitch', dir:1, t:0, angle:0, pitch:0, roll:0 };
 var flipArmed = true;
+// ---------- Dive state (FPV acro dive) ----------
+// A distinct state on top of the camera-drone model: full forward
+// pitch + throttle cut, held briefly, pitches the nose past vertical
+// (dive.pitch adds on top of the normal tilt) while thrust stays
+// computed from the NORMAL tilt only — so with the throttle cut,
+// gravity wins, sink speed builds toward ~178 st/s, and restoring
+// throttle (or pulling the stick back) ends the dive and slews
+// dive.pitch home at DiveRecoverRate.
+var dive = { active:false, pitch:0, hold:0 };
 var autoTilt = 0; // FPV speed-linked camera tilt (rad), smoothed in frame()
 // Best time for the one course, under its original storage key.
 var BEST_KEY = 'dfr-best-seed20261129';
@@ -1665,6 +1676,7 @@ function respawn(resetRun){
     state.vel.set(0,0,0);
     state.yaw = EXPLORE_YAW;
     state.pitch = 0; state.roll = 0;
+    dive.active = false; dive.pitch = 0; dive.hold = 0;
     state.gimbal = START_GIMBAL;
     prevPos.copy(state.pos);
     var eback = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
@@ -1685,6 +1697,7 @@ function respawn(resetRun){
   state.vel.set(0,0,0);
   state.yaw = Math.atan2(gates[0].dirX, gates[0].dirZ);
   state.pitch = 0; state.roll = 0;
+  dive.active = false; dive.pitch = 0; dive.hold = 0;
   state.gimbal = START_GIMBAL;
   prevPos.copy(state.pos);
   // SNAP camera pose history — no swooping interpolation across the field
@@ -1730,15 +1743,14 @@ document.getElementById('resetBtnTop').addEventListener('click', function(){ res
 
 // Touch detection + dual sticks
 if(('ontouchstart' in window) || (navigator.maxTouchPoints>0)) document.body.classList.add('touch');
-// Generic analog stick. Pointer deltas arrive in SCREEN axes; when the
-// stage is rotated 90° (portrait viewport), they are remapped into STAGE
-// axes before use, so a stick always pushes the way it points on screen
-// once the phone is turned sideways:
-//   stage +x (right)  ==  screen +y (down)    ->  dx_stage =  dy_screen
-//   stage +y (down)   ==  screen -x (left)    ->  dy_stage = -dx_screen
-// (CSS rotate(90deg): the stage's right edge points down-screen, its
-// bottom edge points left.) The knob is positioned in stage axes, so it
-// tracks the thumb visually in both modes. Each stick owns its
+// Reset hooks for in-flight input: layout() runs these on every
+// viewport change (resize / orientationchange) so a stick or look-drag
+// held across a phone flip can never wedge — the input recentres and
+// the next touch starts clean, while flight itself continues.
+var inputResets = [];
+// Generic analog stick. Pointer deltas arrive in screen axes and are
+// used exactly as they arrive — the stage is never rotated, so screen
+// axes ARE stage axes in every orientation. Each stick owns its
 // pointerId, so both thumbs work simultaneously.
 function makeStick(baseId, knobId, xProp, yProp){
   var base = document.getElementById(baseId), knob = document.getElementById(knobId);
@@ -1758,12 +1770,8 @@ function makeStick(baseId, knobId, xProp, yProp){
     ccx = r.left + r.width/2; ccy = r.top + r.height/2;
   }
   function move(e){
-    var sx = e.clientX - ccx, sy = e.clientY - ccy, dx, dy;
-    if(stageRotated){
-      dx = sy/FULL_THROW; dy = -sx/FULL_THROW;
-    } else {
-      dx = sx/FULL_THROW; dy = sy/FULL_THROW;
-    }
+    var sx = e.clientX - ccx, sy = e.clientY - ccy;
+    var dx = sx/FULL_THROW, dy = sy/FULL_THROW;
     var m = Math.sqrt(dx*dx+dy*dy); if(m>1){ dx/=m; dy/=m; }
     touch[xProp] = dx; touch[yProp] = dy;
     knob.style.transform = 'translate(calc(-50% + '+(dx*KNOB_TRAVEL)+'px), calc(-50% + '+(dy*KNOB_TRAVEL)+'px))';
@@ -1773,6 +1781,12 @@ function makeStick(baseId, knobId, xProp, yProp){
     pid = null; touch[xProp] = 0; touch[yProp] = 0;
     knob.style.transform = 'translate(-50%,-50%)';
   }
+  // Viewport-flip reset: drop any captured pointer and recentre, so a
+  // thumb held down while the phone turns can't stick the input on.
+  inputResets.push(function(){
+    pid = null; touch[xProp] = 0; touch[yProp] = 0;
+    knob.style.transform = 'translate(-50%,-50%)';
+  });
   base.addEventListener('pointerdown', function(e){ pid = e.pointerId; try{ base.setPointerCapture(pid); }catch(err){} cacheCentre(); move(e); e.preventDefault(); });
   base.addEventListener('pointermove', function(e){ if(e.pointerId===pid) move(e); });
   base.addEventListener('pointerup', end); base.addEventListener('pointercancel', end);
@@ -1795,8 +1809,9 @@ document.getElementById('hudRst').addEventListener('click', function(){ respawn(
 //     dead. Pseudo mode (body.pseudo-fs) hides the in-page top bar
 //     and gives its 42px back to the game view; on iOS it also shows
 //     a one-line Home Screen hint, once per session.
-// fsMode: 'none' | 'real' | 'pseudo'. The orientation lock attempt is
-// kept wherever the API allows it, failing silently as before.
+// fsMode: 'none' | 'real' | 'pseudo'. Fullscreen simply fills the
+// screen in whatever orientation the phone is currently in — no
+// orientation lock is attempted anywhere.
 var fsBtn = document.getElementById('hudFs');
 var fsMode = 'none', fsHintShown = false;
 function isFullscreen(){
@@ -1839,14 +1854,6 @@ function maybeShowFsHint(){
 }
 var fsHintEl = document.getElementById('fsHint');
 if(fsHintEl) fsHintEl.addEventListener('click', function(){ fsHintEl.classList.remove('show'); });
-function tryOrientationLock(){
-  try {
-    if(window.screen && screen.orientation && screen.orientation.lock){
-      var r = screen.orientation.lock('landscape');
-      if(r && r.catch) r.catch(function(){});
-    }
-  } catch(e){}
-}
 function toggleFullscreen(){
   try {
     if(isFullscreen()){
@@ -1870,14 +1877,14 @@ function toggleFullscreen(){
     // silently never lands, fall back to pseudo — never a no-op tap.
     var fellBack = false;
     function fallback(){ if(!fellBack && !isFullscreen()){ fellBack = true; enterPseudoFs(); } }
-    if(p && p.then) p.then(function(){ tryOrientationLock(); setTimeout(fallback, 300); }, fallback);
+    if(p && p.then) p.then(function(){ setTimeout(fallback, 300); }, fallback);
     else if(p && p.catch) p.catch(fallback);
-    else setTimeout(function(){ if(isFullscreen()) tryOrientationLock(); else fallback(); }, 350);
+    else setTimeout(function(){ if(!isFullscreen()) fallback(); }, 350);
   } catch(e){ enterPseudoFs(); }
 }
 if(fsBtn) fsBtn.addEventListener('click', toggleFullscreen);
-document.addEventListener('fullscreenchange', function(){ updateFsBtn(); if(isFullscreen()) tryOrientationLock(); if(typeof layout === 'function'){ try{ layout(); }catch(e){} } });
-document.addEventListener('webkitfullscreenchange', function(){ updateFsBtn(); if(isFullscreen()) tryOrientationLock(); });
+document.addEventListener('fullscreenchange', function(){ updateFsBtn(); if(typeof layout === 'function'){ try{ layout(); }catch(e){} } });
+document.addEventListener('webkitfullscreenchange', function(){ updateFsBtn(); });
 updateFsBtn();
 
 // ---------- FREE-LOOK ----------
@@ -1915,16 +1922,18 @@ function lookClamp(){
     if(e.pointerId !== look.pid) return;
     var sx = e.clientX - look.lastX, sy = e.clientY - look.lastY;
     look.lastX = e.clientX; look.lastY = e.clientY;
-    // Screen axes → stage axes, same remap as the sticks (rotated stage).
-    var dx, dy;
-    if(stageRotated){ dx = sy; dy = -sx; } else { dx = sx; dy = sy; }
-    look.yawOff -= dx * 0.0052;
-    look.pitchOff -= dy * 0.0042;
+    // Screen deltas are used as-is — the stage is never rotated, so
+    // screen axes are stage axes in every orientation.
+    look.yawOff -= sx * 0.0052;
+    look.pitchOff -= sy * 0.0042;
     lookClamp();
   });
   function endLook(e){ if(e.pointerId === look.pid) look.pid = null; }
   surf.addEventListener('pointerup', endLook);
   surf.addEventListener('pointercancel', endLook);
+  // Viewport-flip reset: an in-progress look drag must not wedge
+  // across an orientation change either.
+  inputResets.push(function(){ look.pid = null; });
 })();
 
 // No drag-turn layer anymore — the two sticks are the whole touch
@@ -2132,6 +2141,7 @@ function respawnAfterCrash(){
   state.vel.set(0,0,0);
   state.yaw = Math.atan2(g.dirX, g.dirZ); // face along the course
   state.pitch = 0; state.roll = 0;
+  dive.active = false; dive.pitch = 0; dive.hold = 0;
   prevPos.copy(state.pos);
   // SNAP camera pose history — same no-swoop rule as the pad respawn
   var back = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
@@ -2179,6 +2189,10 @@ var _camE = new THREE.Euler(0,0,0,'YXZ');
 // PERF: reusable camera temps — frame() used to clone/allocate several
 // Vector3s per frame, feeding GC pauses on phones.
 var _back = new THREE.Vector3(), _want = new THREE.Vector3(), _lookPt = new THREE.Vector3();
+// Dive chase temps: body-frame perch vectors from the drone quaternion
+// and the nose-aligned orientation the chase camera slerps toward.
+var _fwdB = new THREE.Vector3(), _upB = new THREE.Vector3(), _wantDive = new THREE.Vector3();
+var _noseE = new THREE.Euler(0,0,0,'YXZ'), _noseQ = new THREE.Quaternion();
 // PERF: HUD elements are resolved ONCE and written only when their text
 // actually changes — frame() used to do ~15 getElementById lookups and
 // unconditional text/style writes every rAF, dirtying layout each frame
@@ -2219,13 +2233,37 @@ function tick(dt){
   inYaw   = Math.max(-1, Math.min(1, inYaw));
   climb   = Math.max(-1, Math.min(1, climb));
 
+  // ---------- DIVE entry / exit / pitch slew (step 1, before flips) --
+  // Entry is deliberate: full forward pitch AND throttle cut, held for
+  // DiveEnterHold seconds. Exit the moment the throttle is restored
+  // (climb >= -0.2) or the stick is pulled back (inPitch <= 0.4);
+  // dive.pitch then slews home at DiveRecoverRate, so the pull-out
+  // takes a beat and costs altitude. Yaw input is never gated — a
+  // pilot can spin mid-dive.
+  var diveCombo = (inPitch >= TUNE.DiveEnterPitch && climb <= TUNE.DiveEnterClimb);
+  var diveWasActive = dive.active;
+  if(!dive.active && !flip.active){
+    if(diveCombo) dive.hold += dt; else dive.hold = 0;
+    if(dive.hold >= TUNE.DiveEnterHold){ dive.active = true; dive.hold = 0; }
+  }
+  if(dive.active && (climb >= -0.2 || inPitch <= 0.4)) dive.active = false;
+  if(diveWasActive && !dive.active) flipArmed = false; // a still-pinned stick must not instantly flip on pull-out
+  var diveTgt = dive.active ? TUNE.DivePitchMax : 0;
+  var diveRate = (dive.active ? TUNE.DivePitchRate : TUNE.DiveRecoverRate) * dt;
+  if(dive.pitch < diveTgt) dive.pitch = Math.min(diveTgt, dive.pitch + diveRate);
+  else if(dive.pitch > diveTgt) dive.pitch = Math.max(diveTgt, dive.pitch - diveRate);
+
   // ---------- FLIP: near-full deflection on the shared pitch/roll axes
   // (right stick OR WASD) starts a 360° flip on the dominant axis, in
   // the pushed direction. While flipping, tilt input on that axis is
   // suspended; the stick must fall below FLIP_REARM before re-trigger.
+  // The flip never triggers while the dive combo is held, while a dive
+  // is active, or while any dive pitch remains: full pitch + throttle
+  // cut is a dive now; full pitch with neutral/high throttle flips as
+  // before.
   var domMag = Math.max(Math.abs(inPitch), Math.abs(inRoll));
   if(domMag < FLIP_REARM) flipArmed = true;
-  if(!flip.active && flipArmed && domMag >= FLIP_TRIGGER){
+  if(!flip.active && flipArmed && domMag >= FLIP_TRIGGER && !diveCombo && !dive.active && dive.pitch <= 0){
     flip.active = true; flip.t = 0; flip.angle = 0;
     if(Math.abs(inPitch) >= Math.abs(inRoll)){ flip.axis = 'pitch'; flip.dir = inPitch >= 0 ? 1 : -1; }
     else                                     { flip.axis = 'roll';  flip.dir = inRoll  >= 0 ? 1 : -1; }
@@ -2272,7 +2310,7 @@ function tick(dt){
   thrust *= curClass().accel; // v3 drone class: thrust × accelMul
   lastThrust = thrust; lastTiltMag = tiltMag;
 
-  _e.set(state.pitch + flip.pitch, state.yaw, effRoll); _q.setFromEuler(_e);
+  _e.set(state.pitch + flip.pitch + dive.pitch, state.yaw, effRoll); _q.setFromEuler(_e);
   _up.set(0,1,0).applyQuaternion(_q); // thrust direction
 
   // 6 — DRAG: linear DragK on horizontal axes (sets the ~76 st/s terminal)
@@ -2280,8 +2318,14 @@ function tick(dt){
   // vertical drag coefficient (the 1.5 term) × dragMul.
   var clsDrag = curClass();
   var dragK = TUNE.DragK / clsDrag.speed;
+  // Vertical drag blends toward the dive coefficient as dive pitch
+  // builds: at full dive the sink terminal is Gravity/DiveDragY
+  // (~178 st/s) instead of the level-flight value. Horizontal drag
+  // is untouched, and thrust above kept using the NORMAL tilt only.
+  var diveW = Math.max(0, Math.min(1, dive.pitch / TUNE.DivePitchMax));
+  var dragY = (1 - diveW) * (1.5 * clsDrag.drag) + diveW * TUNE.DiveDragY;
   var ax = _up.x*thrust - dragK*state.vel.x;
-  var ay = _up.y*thrust - TUNE.Gravity - 1.5*clsDrag.drag*state.vel.y;
+  var ay = _up.y*thrust - TUNE.Gravity - dragY*state.vel.y;
   var az = _up.z*thrust - dragK*state.vel.z;
   // Mid-flip the thrust vector sweeps through straight-down; feed a
   // world-up compensation proportional to how far the thrust axis has
@@ -2291,7 +2335,9 @@ function tick(dt){
 
   // 7 — INTEGRATE
   state.vel.x += ax*dt; state.vel.y += ay*dt; state.vel.z += az*dt;
-  if(state.vel.y > 42) state.vel.y = 42; if(state.vel.y < -46) state.vel.y = -46;
+  if(state.vel.y > 42) state.vel.y = 42;
+  var vyMin = dive.pitch > 0.01 ? TUNE.DiveVelYMin : -46;
+  if(state.vel.y < vyMin) state.vel.y = vyMin;
   var hs = Math.sqrt(state.vel.x*state.vel.x + state.vel.z*state.vel.z);
   if(hs > 96){ state.vel.x *= 96/hs; state.vel.z *= 96/hs; hs = 96; }
   lastHs = hs;
@@ -2344,23 +2390,43 @@ function frame(){
     // look point): the world is all big vertical, and from the spawn
     // overlook this is what keeps the Matterhorn's summit in frame.
     _want.y += (isExplore() ? 5.0 : 6.5) + Math.sin(look.pitchOff)*15;
+    // DIVE ONLY: blend the perch into a nose-aligned follow — the
+    // offset rotates WITH the drone (behind = -forward_body x 15,
+    // up = up_body x 6.5, both from the drone quaternion), so mid-dive
+    // the camera tips down the dive instead of holding a level horizon.
+    // Outside the dive (diveW = 0) this branch changes nothing.
+    var diveW = dive.pitch > 0.01 ? Math.min(1, dive.pitch / 0.5) : 0;
+    if(diveW > 0){
+      _fwdB.set(0,0,1).applyQuaternion(_q);
+      _upB.set(0,1,0).applyQuaternion(_q);
+      _wantDive.copy(state.pos).addScaledVector(_fwdB, -15).addScaledVector(_upB, 6.5);
+      _want.lerp(_wantDive, diveW);
+    }
     var wantMin = terrainH(_want.x, _want.z) + 2.2; if(_want.y < wantMin) _want.y = wantMin;
-    var camRate = (look.pid !== null || look.hold || look.yawOff !== 0 || look.pitchOff !== 0) ? 14 : 5.5;
+    var camRate = (diveW > 0 || look.pid !== null || look.hold || look.yawOff !== 0 || look.pitchOff !== 0) ? 14 : 5.5;
     camPos.lerp(_want, Math.min(1, fdt*camRate));
     camera.position.copy(camPos);
     _lookPt.copy(state.pos); _lookPt.y = state.pos.y + (isExplore() ? 3.5 : 1);
     camera.lookAt(_lookPt);
+    if(diveW > 0){
+      // Tip the view down the dive axis; as dive.pitch decays on
+      // pull-out diveW -> 0 and the normal chase resumes, no snap.
+      _noseE.set(-(state.pitch + dive.pitch), state.yaw + Math.PI, -effRoll * 0.7);
+      _noseQ.setFromEuler(_noseE);
+      camera.quaternion.slerp(_noseQ, diveW);
+    }
   } else {
-    // FPV from the gimbal nub — quaternions composed yaw-then-pitch,
-    // NEVER lookAt: lookAt is degenerate at nadir (-90 deg), composition is not.
-    // Auto camera behavior (the touch gimbal buttons are gone): a slight
-    // speed-linked downward tilt, smoothed, inside the +25°..-90° clamp.
-    // The flip rotation is composed in too, so a flip rolls the view.
+    // FPV: the camera is BOLTED to the frame like a real FPV camera —
+    // nose-locked at all times. Its pitch and roll ARE the drone's own
+    // orientation (normal tilt + dive pitch + flip), so when the drone
+    // tilts the view faces down at that angle, and in the dive it goes
+    // to near-nadir with the ground rushing up. Quaternions composed
+    // yaw-then-pitch, NEVER lookAt: lookAt is degenerate at nadir
+    // (-90 deg), composition is not. The gimbal keys and the old
+    // speed-linked autoTilt no longer move this camera (the gimbal
+    // state and its desktop readout stay); free-look offsets apply.
     drone.visible = false;
-    var autoTarget = -Math.min(0.5, lastHs * 0.0055);
-    autoTilt += (autoTarget - autoTilt) * Math.min(1, fdt * 3);
-    var fpvGimbal = Math.max(-Math.PI/2, Math.min(25*Math.PI/180, state.gimbal + autoTilt + look.pitchOff));
-    _camE.set(fpvGimbal + flip.pitch, state.yaw + Math.PI + look.yawOff, flip.roll);
+    _camE.set(-(state.pitch + dive.pitch + flip.pitch) + look.pitchOff, state.yaw + Math.PI + look.yawOff, -effRoll);
     camera.quaternion.setFromEuler(_camE);
     camera.position.copy(state.pos); camera.position.y -= 0.6;
   }
@@ -2462,40 +2528,26 @@ v3Init();
 el('vtermVal').textContent = ((TUNE.Gravity/Math.cos(TUNE.MaxTilt))*Math.sin(TUNE.MaxTilt)/TUNE.DragK).toFixed(1)+' st/s';
 frame();
 
+// Dynamic orientation: any viewport change — a physical phone turn
+// (orientationchange + resize) or a plain window resize — reflows the
+// game to the live viewport: renderer size and camera aspect follow
+// the new dimensions, the CSS layout follows via its media queries,
+// and any in-flight stick / look-drag state is reset so nothing
+// wedges across the flip. Flight state itself is untouched: no
+// reload, no reset, the run continues.
 function layout(){
-  refreshStageOrientation();
   var s = stageSize();
   camera.aspect = s.w/s.h;
   camera.updateProjectionMatrix();
   renderer.setSize(s.w, s.h);
+  for(var i = 0; i < inputResets.length; i++){ try{ inputResets[i](); }catch(e){} }
 }
 window.addEventListener('resize', layout);
 window.addEventListener('orientationchange', layout);
 
-// Progressive enhancement: try the real fullscreen + orientation lock
-// on game start. iOS webviews ignore it — failure is silent, and the
-// rotated stage above already guarantees the landscape presentation.
-function tryLandscapeLock(){
-  try {
-    var root = document.documentElement, p = null;
-    if(root.requestFullscreen) p = root.requestFullscreen();
-    else if(root.webkitRequestFullscreen) root.webkitRequestFullscreen();
-    var lock = function(){
-      try {
-        if(window.screen && screen.orientation && screen.orientation.lock){
-          var r = screen.orientation.lock('landscape');
-          if(r && r.catch) r.catch(function(){});
-        }
-      } catch(e){}
-    };
-    if(p && p.then) p.then(lock, lock); else lock();
-  } catch(e){}
-}
-
 // Start overlay — Play starts the ACTIVE course; its banner subtitle
 // is the active course's playSub.
 document.getElementById('playBtn').addEventListener('click', function(){
-  tryLandscapeLock();
   document.getElementById('startOverlay').style.display = 'none';
   started = true;
   flashBanner('🚁 Drone Forest Run', COURSE.playSub);
@@ -2842,6 +2894,7 @@ function v3Init(){
 // checkCheckpoint() can be exercised on the rendered page.
 window.__dfr = {
   state: state,
+  dive: dive,
   look: look,
   camera: camera,
   terrainH: terrainH,
