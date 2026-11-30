@@ -271,6 +271,12 @@
   #modeRow { display:flex; align-items:center; gap:6px; margin-top:10px; }
   #courseRow { display:flex; align-items:center; gap:6px; margin-top:10px; }
   #courseRow .modeLbl { font-size:12px; font-weight:800; color:#8f97a3; letter-spacing:.05em; margin-right:2px; }
+  /* FLIGHT row: same .modeBtn family as MAP but smaller and muted —
+     Arcade is the game and stays the headline; Acro is a side extra. */
+  #flightRow { display:flex; align-items:center; gap:6px; margin-top:6px; }
+  #flightRow .modeLbl { font-size:11px; font-weight:800; color:#6d757f; letter-spacing:.05em; margin-right:2px; }
+  .flightBtn { flex:1; min-height:28px; font-size:12px; padding:2px 10px; }
+  #acroFine { font-size:11px; color:#767e89; margin:6px 0 0; line-height:1.45; }
   .courseBtn { flex:1; }
   #modeRow .modeLbl { font-size:12px; font-weight:800; color:#8f97a3; letter-spacing:.05em; margin-right:2px; }
   .modeBtn {
@@ -363,6 +369,10 @@
     #courseRow { margin-top:3px; gap:4px; }
     #courseRow .modeLbl { display:none; }
     #courseRow .modeBtn { min-height:22px; font-size:9.5px; padding:2px 2px; white-space:nowrap; overflow:hidden; }
+    #flightRow { margin-top:3px; gap:4px; }
+    #flightRow .modeLbl { display:none; }
+    #flightRow .modeBtn { min-height:22px; font-size:9.5px; padding:2px 2px; white-space:nowrap; overflow:hidden; }
+    #acroFine { font-size:9.5px; margin-top:3px; line-height:1.3; }
   }
 </style>
 </head>
@@ -457,6 +467,12 @@
       <button type="button" class="modeBtn courseBtn" data-course="forest-02">🔁 Course 2 · Forest Circuit</button>
       <button type="button" class="modeBtn courseBtn" data-course="alps-explore">🏔️ Explore · Swiss Alps</button>
     </div>
+    <div id="flightRow">
+      <span class="modeLbl">FLIGHT</span>
+      <button type="button" class="modeBtn flightBtn on" data-flight="arcade">🕹 Arcade</button>
+      <button type="button" class="modeBtn flightBtn" data-flight="acro">🎛 Acro · practice</button>
+    </div>
+    <p id="acroFine">🎛 Acro is a practice playground: real FPV physics — the throttle stays where you leave it and nothing levels you. Just for fun: no XP, credits, medals or bests.</p>
     <div id="v3Btns">
       <button type="button" class="modeBtn" data-mode="learn">🎓 Learn</button>
       <button type="button" class="modeBtn" data-mode="timed">⏱ Timed</button>
@@ -1358,6 +1374,33 @@ var flipArmed = true;
 // dive.pitch home at DiveRecoverRate.
 var dive = { active:false, pitch:0, hold:0 };
 var autoTilt = 0; // FPV speed-linked camera tilt (rad), smoothed in frame()
+
+// ---------- ACRO flight style (side extra — practice only) ----------
+// A second, separate flight model next to the arcade game: real FPV
+// acro physics for anyone who wants to feel them. flightStyle is a
+// RUNTIME variable only — never written to the save — so every page
+// load starts in Arcade, and acro runs never settle (no XP, credits,
+// medals or bests; see completeCheckpoint). Attitude is a QUATERNION
+// (no Euler pitch/roll state), so flips and loops never wrap or
+// gimbal-lock. Thrust acts only along the body's up axis with NO
+// 1/cos(tilt) compensation: lean without adding throttle and the
+// drone sinks — the T·cosθ lesson, live.
+var flightStyle = 'arcade';
+var ACRO_HOVER = 0.52;                 // throttle fraction that hovers (Tmax = Gravity / 0.52 ≈ 1.92× hover)
+var ACRO_RATE = Math.PI * 2;           // pitch/roll max rate: 360°/s
+var ACRO_YAW_RATE = Math.PI * 4 / 3;   // yaw max rate: 240°/s
+var acro = { q: new THREE.Quaternion(), throttle: 0 };
+var _ace = new THREE.Euler(0, 0, 0, 'YXZ');
+var _dq = new THREE.Quaternion();
+var _fwdA = new THREE.Vector3(), _upA = new THREE.Vector3();
+var _qCam = new THREE.Quaternion();
+var _qY180 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+function acroReset(throttle){
+  acro.throttle = (typeof throttle === 'number') ? throttle : 0;
+  _ace.set(0, state.yaw, 0);
+  acro.q.setFromEuler(_ace); // level attitude, facing wherever state.yaw faces
+}
+acroReset(0);
 // Best time for the one course, under its original storage key.
 var BEST_KEY = 'dfr-best-seed20261129';
 // ---------- v3 PROGRESSION (mirrors the Roblox Luau v3 numbers) ----------
@@ -1672,11 +1715,15 @@ function respawn(resetRun){
     // Explore: back to the spawn overlook, hovering 40 studs above the
     // terrain, facing the Matterhorn. A crash respawn (resetRun false)
     // keeps the session distance; RST (resetRun true) zeroes it.
-    state.pos.set(EXPLORE_SPAWN.x, terrainH(EXPLORE_SPAWN.x, EXPLORE_SPAWN.z) + 40, EXPLORE_SPAWN.z);
+    // Acro spawns ON THE GROUND like a real quad (terrain + 1.7, the
+    // ground-rest height collide() uses), throttle 0 — throttle up to
+    // take off. Arcade keeps its airborne hover spawn exactly.
+    state.pos.set(EXPLORE_SPAWN.x, terrainH(EXPLORE_SPAWN.x, EXPLORE_SPAWN.z) + (flightStyle === 'acro' ? 1.7 : 40), EXPLORE_SPAWN.z);
     state.vel.set(0,0,0);
     state.yaw = EXPLORE_YAW;
     state.pitch = 0; state.roll = 0;
     dive.active = false; dive.pitch = 0; dive.hold = 0;
+    acroReset(0);
     state.gimbal = START_GIMBAL;
     prevPos.copy(state.pos);
     var eback = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
@@ -1691,13 +1738,15 @@ function respawn(resetRun){
     }
     return;
   }
-  // Restore the exact start-pad state
+  // Restore the exact start-pad state (acro: grounded on the pad,
+  // throttle 0 — see the Explore branch note; arcade: hover as always)
   var sx = gates[0].x - gates[0].dirX*46, sz = gates[0].z - gates[0].dirZ*46;
-  state.pos.set(sx, terrainH(sx, sz) + 7, sz);
+  state.pos.set(sx, terrainH(sx, sz) + (flightStyle === 'acro' ? 1.7 : 7), sz);
   state.vel.set(0,0,0);
   state.yaw = Math.atan2(gates[0].dirX, gates[0].dirZ);
   state.pitch = 0; state.roll = 0;
   dive.active = false; dive.pitch = 0; dive.hold = 0;
+  acroReset(0);
   state.gimbal = START_GIMBAL;
   prevPos.copy(state.pos);
   // SNAP camera pose history — no swooping interpolation across the field
@@ -1718,6 +1767,10 @@ var keys = {};
 //   left stick  (lx, ly): horizontal = yaw,      vertical = climb/descend
 //   right stick (rx, ry): horizontal = strafe,   vertical = pitch fwd/back
 var touch = { lx:0, ly:0, rx:0, ry:0 };
+// Per-stick "a pointer is currently down" flags (set by makeStick).
+// Acro reads stickActive.L: the left stick only drives the throttle
+// while it is actually being touched — on release the throttle holds.
+var stickActive = { L:false, R:false };
 window.addEventListener('keydown', function(e){
   if(['Space','ArrowUp','ArrowDown'].indexOf(e.code)>=0) e.preventDefault();
   keys[e.code] = true;
@@ -1726,10 +1779,9 @@ window.addEventListener('keydown', function(e){
 });
 window.addEventListener('keyup', function(e){ keys[e.code] = false; });
 
-function toggleCam(){
-  state.camMode = (state.camMode==='CHASE') ? 'FPV' : 'CHASE';
-  // Transient toast only: flash the new mode word in the top-left
-  // corner and let the CSS animation fade it out completely (~1s).
+function flashCamToast(){
+  // Transient toast only: flash the mode word in the top-left corner
+  // and let the CSS animation fade it out completely (~1s).
   var toast = document.getElementById('camToast');
   if(toast){
     toast.textContent = state.camMode;
@@ -1737,6 +1789,29 @@ function toggleCam(){
     void toast.offsetWidth; // restart the fade if toggled again mid-flash
     toast.classList.add('show');
   }
+}
+function toggleCam(){
+  state.camMode = (state.camMode==='CHASE') ? 'FPV' : 'CHASE';
+  flashCamToast();
+}
+function updateFlightBtns(){
+  var fb = document.querySelectorAll('[data-flight]');
+  for(var i = 0; i < fb.length; i++) fb[i].classList.toggle('on', fb[i].getAttribute('data-flight') === flightStyle);
+}
+// FLIGHT toggle (start card + __dfr.setFlight share this path).
+// Switching either way re-pads the drone through the normal respawn
+// path so each style starts from its own correct spawn state (arcade:
+// airborne hover; acro: grounded, throttle 0). Selecting Acro also
+// switches the camera to FPV with the usual toast. The choice itself
+// is runtime-only — it is never written to the save.
+function setFlight(s){
+  if(s !== 'acro' && s !== 'arcade') return;
+  if(s === flightStyle){ updateFlightBtns(); return; }
+  flightStyle = s;
+  updateFlightBtns();
+  if(s === 'acro'){ state.camMode = 'FPV'; flashCamToast(); }
+  respawn(true);
+  for(var i = 0; i < inputResets.length; i++){ try{ inputResets[i](); }catch(e){} }
 }
 document.getElementById('camBtnTop').addEventListener('click', toggleCam);
 document.getElementById('resetBtnTop').addEventListener('click', function(){ respawn(true); resetFlash(); });
@@ -1752,7 +1827,7 @@ var inputResets = [];
 // used exactly as they arrive — the stage is never rotated, so screen
 // axes ARE stage axes in every orientation. Each stick owns its
 // pointerId, so both thumbs work simultaneously.
-function makeStick(baseId, knobId, xProp, yProp){
+function makeStick(baseId, knobId, xProp, yProp, side){
   var base = document.getElementById(baseId), knob = document.getElementById(knobId);
   var pid = null;
   // Real-radio throw: FULL_THROW px of thumb travel from centre = full
@@ -1778,21 +1853,45 @@ function makeStick(baseId, knobId, xProp, yProp){
   }
   function end(e){
     if(e.pointerId!==pid) return;
-    pid = null; touch[xProp] = 0; touch[yProp] = 0;
-    knob.style.transform = 'translate(-50%,-50%)';
+    pid = null; stickActive[side] = false;
+    touch[xProp] = 0;
+    if(side === 'L' && flightStyle === 'acro'){
+      // Acro: the throttle stick has no spring — the knob's vertical
+      // stays where the thumb left it (frame()'s syncAcroKnob parks
+      // it on the held throttle); only the yaw axis recentres.
+      _knobSyncT = -1;
+    } else {
+      touch[yProp] = 0;
+      knob.style.transform = 'translate(-50%,-50%)';
+    }
   }
   // Viewport-flip reset: drop any captured pointer and recentre, so a
   // thumb held down while the phone turns can't stick the input on.
   inputResets.push(function(){
-    pid = null; touch[xProp] = 0; touch[yProp] = 0;
-    knob.style.transform = 'translate(-50%,-50%)';
+    pid = null; stickActive[side] = false; touch[xProp] = 0; touch[yProp] = 0;
+    if(side === 'L' && flightStyle === 'acro') _knobSyncT = -1; // knob re-parks on the held throttle
+    else knob.style.transform = 'translate(-50%,-50%)';
   });
-  base.addEventListener('pointerdown', function(e){ pid = e.pointerId; try{ base.setPointerCapture(pid); }catch(err){} cacheCentre(); move(e); e.preventDefault(); });
+  base.addEventListener('pointerdown', function(e){ pid = e.pointerId; stickActive[side] = true; try{ base.setPointerCapture(pid); }catch(err){} cacheCentre(); move(e); e.preventDefault(); });
   base.addEventListener('pointermove', function(e){ if(e.pointerId===pid) move(e); });
   base.addEventListener('pointerup', end); base.addEventListener('pointercancel', end);
 }
-makeStick('stickL','knobL','lx','ly'); // left:  yaw + climb
-makeStick('stickR','knobR','rx','ry'); // right: strafe + pitch
+makeStick('stickL','knobL','lx','ly','L'); // left:  yaw + climb (acro: yaw + sticky throttle)
+makeStick('stickR','knobR','rx','ry','R'); // right: strafe + pitch (acro: roll + pitch rates)
+
+// In acro the left knob's vertical position mirrors the HELD throttle
+// (a real transmitter's throttle stick has no spring): while the left
+// stick is untouched, the knob sits at the throttle value — including
+// while R/F ratchet it from a keyboard. Write-on-change only.
+var knobLEl = document.getElementById('knobL');
+var _knobSyncT = -1;
+function syncAcroKnob(){
+  if(flightStyle !== 'acro' || stickActive.L) return;
+  if(Math.abs(acro.throttle - _knobSyncT) < 0.002) return;
+  _knobSyncT = acro.throttle;
+  var dy = (1 - 2 * acro.throttle) * 18; // 18 = KNOB_TRAVEL in makeStick
+  knobLEl.style.transform = 'translate(calc(-50% + 0px), calc(-50% + ' + dy.toFixed(1) + 'px))';
+}
 
 // CAM / reset: small HUD icons (utility, not flight controls)
 document.getElementById('hudCam').addEventListener('click', toggleCam);
@@ -2002,11 +2101,21 @@ function completeCheckpoint(g){
     state.finished = true; state.running = false;
     var total = state.runTime;
     var stl = null;
-    if(!state.settled){ state.settled = true; stl = settleRun(total); } // v3: settle exactly once, at the finish moment
-    el('bestVal').textContent = state.best !== null ? fmt(state.best) : '—';
-    var sub = (stl && stl.isBest) ? '⭐ New best time! Press T to run it again' : 'Best: '+fmt(state.best)+' · Press T to run it again';
-    if(state.crashes > 0) sub = '+'+(state.crashes*5)+'s penalties · ' + sub;
-    flashBanner('🏁 FINISH! '+fmt(total), sub, true);
+    if(flightStyle === 'acro'){
+      // ACRO practice finish: the banner only — nothing settles (no
+      // XP, credits, medals or bests), state.best and the save stay
+      // untouched, and the BEST row keeps showing the arcade best.
+      state.settled = true;
+      var psub = '🎛 Acro practice run — just for fun: no XP, credits, medals or bests';
+      if(state.crashes > 0) psub = '+'+(state.crashes*5)+'s penalties · ' + psub;
+      flashBanner('🏁 PRACTICE FINISH! '+fmt(total), psub, true);
+    } else {
+      if(!state.settled){ state.settled = true; stl = settleRun(total); } // v3: settle exactly once, at the finish moment
+      el('bestVal').textContent = state.best !== null ? fmt(state.best) : '—';
+      var sub = (stl && stl.isBest) ? '⭐ New best time! Press T to run it again' : 'Best: '+fmt(state.best)+' · Press T to run it again';
+      if(state.crashes > 0) sub = '+'+(state.crashes*5)+'s penalties · ' + sub;
+      flashBanner('🏁 FINISH! '+fmt(total), sub, true);
+    }
     if(stl){
       // v3 result lines, appended under the existing banner lines.
       var medalNames = {gold:'🥇 Gold medal', silver:'🥈 Silver medal', bronze:'🥉 Bronze medal', none:'No medal'};
@@ -2142,6 +2251,10 @@ function respawnAfterCrash(){
   state.yaw = Math.atan2(g.dirX, g.dirZ); // face along the course
   state.pitch = 0; state.roll = 0;
   dive.active = false; dive.pitch = 0; dive.hold = 0;
+  // Acro exception to throttle-0: this respawn is AIRBORNE (hovering
+  // at the gate), so the throttle starts at the hover value and the
+  // drone hangs at the gate while the player takes over.
+  acroReset(flightStyle === 'acro' ? ACRO_HOVER : 0);
   prevPos.copy(state.pos);
   // SNAP camera pose history — same no-swoop rule as the pad respawn
   var back = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
@@ -2214,6 +2327,55 @@ function chase(cur, tgt, dt){
   return cur + move;
 }
 
+// ACRO physics — the separate branch tick() takes when flightStyle
+// is 'acro'; the arcade path is untouched. Rates use a gentle expo
+// (cmd = x·(0.7 + 0.3x²): soft around centre, full authority at the
+// edges) and compose into the attitude quaternion in the BODY frame
+// each tick (q = q · dq), so attitude PERSISTS when the sticks centre
+// — no auto-level, no tilt chase, no auto-bank, ever; sustained roll
+// is continuous flips, sustained pitch is loops. The throttle is
+// manual and STICKY: the left stick sets it while held (fully down 0,
+// centre ≈ 0.5, fully up 1) and it holds on release; on keys, R/F
+// ratchet it at ~55%/s and it likewise stays (R/F do NOT drive the
+// gimbal in acro). Drag reuses the arcade feel (DragK horizontal,
+// 1.5 vertical) but with NO class multipliers — acro is class-neutral.
+function acroPhysics(dt, inPitch, inRoll, inYaw){
+  function expo(x){ return x * (0.7 + 0.3 * x * x); }
+  if(stickActive.L) acro.throttle = Math.max(0, Math.min(1, (1 - touch.ly) / 2));
+  if(keys['KeyR']) acro.throttle = Math.min(1, acro.throttle + 0.55 * dt);
+  if(keys['KeyF']) acro.throttle = Math.max(0, acro.throttle - 0.55 * dt);
+  _ace.set(expo(inPitch) * ACRO_RATE * dt,
+           expo(inYaw) * ACRO_YAW_RATE * dt,
+           expo(inRoll) * ACRO_RATE * dt);
+  _dq.setFromEuler(_ace);
+  acro.q.multiply(_dq); // body-frame composition
+  acro.q.normalize();
+  // The scripted DIVE and FLIP gestures don't exist in acro — rates
+  // replace them; both stay zeroed so nothing downstream can see them.
+  dive.active = false; dive.pitch = 0; dive.hold = 0;
+  flip.active = false; flip.pitch = 0; flip.roll = 0;
+  var Tmax = TUNE.Gravity / ACRO_HOVER;
+  _upA.set(0, 1, 0).applyQuaternion(acro.q); // thrust direction: body up ONLY
+  var thrust = acro.throttle * Tmax;
+  state.vel.x += (_upA.x * thrust - TUNE.DragK * state.vel.x) * dt;
+  state.vel.y += (_upA.y * thrust - TUNE.Gravity - 1.5 * state.vel.y) * dt;
+  state.vel.z += (_upA.z * thrust - TUNE.DragK * state.vel.z) * dt;
+  if(state.vel.y > 64) state.vel.y = 64;
+  if(state.vel.y < -190) state.vel.y = -190;
+  var hs = Math.sqrt(state.vel.x * state.vel.x + state.vel.z * state.vel.z);
+  if(hs > 110){ state.vel.x *= 110 / hs; state.vel.z *= 110 / hs; hs = 110; }
+  lastHs = hs;
+  // Sync for the rest of the game: state.yaw from the attitude's
+  // forward vector (chase camera + nav arrow keep working), _q so the
+  // drone renders its true attitude, and truthful physics-HUD values.
+  _q.copy(acro.q);
+  _fwdA.set(0, 0, 1).applyQuaternion(acro.q);
+  state.yaw = Math.atan2(_fwdA.x, _fwdA.z);
+  lastThrust = thrust;
+  lastTiltMag = Math.acos(Math.max(-1, Math.min(1, _upA.y)));
+  effRoll = 0;
+}
+
 function tick(dt){
   // 1 — INPUT
   var inPitch = 0, inRoll = 0, inYaw = 0, climb = 0;
@@ -2232,6 +2394,14 @@ function tick(dt){
   inRoll  = Math.max(-1, Math.min(1, inRoll));
   inYaw   = Math.max(-1, Math.min(1, inYaw));
   climb   = Math.max(-1, Math.min(1, climb));
+
+  // ACRO takes its own branch here; everything below in the else is
+  // the original arcade tick, behaviour-identical. Both branches end
+  // with velocity integrated and lastHs set, then share the tail
+  // (position integrate, collide, checkpoints, clock, Explore dist).
+  if(flightStyle === 'acro'){
+    acroPhysics(dt, inPitch, inRoll, inYaw);
+  } else {
 
   // ---------- DIVE entry / exit / pitch slew (step 1, before flips) --
   // Entry is deliberate: full forward pitch AND throttle cut, held for
@@ -2341,6 +2511,7 @@ function tick(dt){
   var hs = Math.sqrt(state.vel.x*state.vel.x + state.vel.z*state.vel.z);
   if(hs > 96){ state.vel.x *= 96/hs; state.vel.z *= 96/hs; hs = 96; }
   lastHs = hs;
+  } // — end of the arcade branch
   prevPos.copy(state.pos);
   state.pos.addScaledVector(state.vel, dt);
 
@@ -2363,6 +2534,7 @@ function frame(){
   // --- drone visuals: the bank IS the physics state ---
   drone.position.copy(state.pos);
   drone.quaternion.copy(_q);
+  syncAcroKnob();
   var spin = time*55;
   rotors.forEach(function(r,i){ r.rotation.z = spin * (i%2 ? -1 : 1); });
   blob.position.set(state.pos.x, terrainH(state.pos.x, state.pos.z) + 0.18, state.pos.z);
@@ -2426,9 +2598,26 @@ function frame(){
     // speed-linked autoTilt no longer move this camera (the gimbal
     // state and its desktop readout stay); free-look offsets apply.
     drone.visible = false;
-    _camE.set(-(state.pitch + dive.pitch + flip.pitch) + look.pitchOff, state.yaw + Math.PI + look.yawOff, -effRoll);
-    camera.quaternion.setFromEuler(_camE);
-    camera.position.copy(state.pos); camera.position.y -= 0.6;
+    if(flightStyle === 'acro'){
+      // ACRO FPV: the camera orientation IS the attitude quaternion —
+      // camera.quaternion = acro.q · RotY(π), so the camera's −Z
+      // aligns with the drone's +Z nose and up is the body up. The
+      // −0.6 offset runs along body-down, not world-down. Free-look
+      // offsets still apply on top.
+      _upA.set(0, 1, 0).applyQuaternion(acro.q);
+      camera.position.copy(state.pos).addScaledVector(_upA, -0.6);
+      _qCam.copy(acro.q).multiply(_qY180);
+      if(look.yawOff || look.pitchOff){
+        _camE.set(look.pitchOff, look.yawOff, 0);
+        _dq.setFromEuler(_camE);
+        _qCam.multiply(_dq);
+      }
+      camera.quaternion.copy(_qCam);
+    } else {
+      _camE.set(-(state.pitch + dive.pitch + flip.pitch) + look.pitchOff, state.yaw + Math.PI + look.yawOff, -effRoll);
+      camera.quaternion.setFromEuler(_camE);
+      camera.position.copy(state.pos); camera.position.y -= 0.6;
+    }
   }
 
   // --- v3 settings FX: speed FOV kick ( widens with speed ), crash
@@ -2581,6 +2770,7 @@ function renderProfile(){
   var mb = document.querySelectorAll('[data-mode]');
   for(var i = 0; i < mb.length; i++) mb[i].classList.toggle('on', mb[i].getAttribute('data-mode') === SAVE.mode);
   updateCourseBtns();
+  updateFlightBtns();
 }
 
 function updateCourseBtns(){
@@ -2823,6 +3013,8 @@ function handleAct(btn){
 function v3Click(e){
   var t = e.target;
   if(!t.closest) return;
+  var fbtn = t.closest('[data-flight]');
+  if(fbtn){ setFlight(fbtn.getAttribute('data-flight')); return; }
   var cbtn = t.closest('[data-course]');
   if(cbtn){ switchCourse(cbtn.getAttribute('data-course')); return; }
   var pb = t.closest('[data-panel]');
@@ -2899,6 +3091,14 @@ window.__dfr = {
   camera: camera,
   terrainH: terrainH,
   course: function(){ return currentCourseKey; },
+  flight: function(){ return flightStyle; },
+  setFlight: function(s){ setFlight(s); },
+  acro: function(){
+    var up = new THREE.Vector3(0, 1, 0).applyQuaternion(acro.q);
+    var fw = new THREE.Vector3(0, 0, 1).applyQuaternion(acro.q);
+    return { throttle: acro.throttle, upY: up.y,
+             fwd: {x: fw.x, y: fw.y, z: fw.z}, speed: state.vel.length() };
+  },
   map: function(){ return currentCourseKey; },
   explore: function(){ return { dist: Math.round(exploreDist),
     altAGL: Math.round((state.pos.y - terrainH(state.pos.x, state.pos.z)) * 10) / 10 }; },
