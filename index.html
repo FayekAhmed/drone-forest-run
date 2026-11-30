@@ -224,6 +224,106 @@
     #playBtn { min-height:40px; font-size:16px; position:sticky; bottom:0; }
     #startCard .fine { font-size:10.5px; margin-top:5px; line-height:1.35; }
   }
+
+  /* ---------- v3 progression UI (start card + overlay panels) ---------- */
+  #profileChip {
+    margin-top:12px; background:#22272f; border:1px solid rgba(255,255,255,.10); border-radius:10px; padding:8px 10px;
+  }
+  .pcTop { display:flex; align-items:baseline; gap:6px; font-size:13px; }
+  #pcLevel { font-weight:900; color:#2ee6c8; }
+  #pcTitle { color:#ffd94d; font-weight:700; font-size:12px; }
+  .pcSpacer { flex:1; }
+  #pcCredits { font-weight:800; color:#ffd94d; font-variant-numeric:tabular-nums; }
+  .pcBar { height:7px; background:#10131a; border-radius:4px; margin:6px 0 4px; overflow:hidden; }
+  #pcXpFill { height:100%; width:0%; background:#2ee6c8; border-radius:4px; }
+  .pcSub { display:flex; align-items:center; gap:10px; font-size:11.5px; color:#b9c0c9; font-variant-numeric:tabular-nums; }
+  .bdot { display:none; width:8px; height:8px; border-radius:50%; background:#ff5d5d; margin-left:5px; vertical-align:2px; }
+  #pcLoginDot { margin-left:0; }
+  #modeRow { display:flex; align-items:center; gap:6px; margin-top:10px; }
+  #modeRow .modeLbl { font-size:12px; font-weight:800; color:#8f97a3; letter-spacing:.05em; margin-right:2px; }
+  .modeBtn {
+    min-height:34px; padding:4px 14px; border-radius:8px; border:1px solid rgba(255,255,255,.14); cursor:pointer;
+    background:#2b2f36; color:#c6cdd6; font-weight:800; font-size:13px;
+  }
+  .modeBtn.on { background:#00b06f; color:#fff; border-color:#2ee6c8; }
+  #v3Btns { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  #v3Btns button {
+    flex:1 1 30%; min-height:38px; border:0; border-radius:8px; cursor:pointer; position:relative;
+    background:#2b2f36; color:#fff; font-weight:800; font-size:12.5px; letter-spacing:.03em; padding:4px 6px;
+  }
+  #v3Btns button:active { background:#3a3f47; }
+  #v3Btns button.on { background:#00b06f; border:1px solid #2ee6c8; }
+
+  #panelOverlay {
+    position:absolute; inset:0; z-index:45; display:none; align-items:center; justify-content:center;
+    background:rgba(8,12,16,.62); padding:12px;
+  }
+  #panelOverlay.open { display:flex; }
+  .v3panel {
+    display:none; background:#191d23; color:#eef2f6; border-radius:14px; width:100%; max-width:580px;
+    max-height:calc(100% - 16px); overflow-y:auto; padding:14px 16px;
+    box-shadow:0 18px 50px rgba(0,0,0,.6); border:1px solid rgba(255,255,255,.09);
+  }
+  .v3panel.open { display:block; }
+  .pHead { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .pTitle { font-size:17px; font-weight:900; flex:1; }
+  .pClose {
+    width:32px; height:32px; border-radius:50%; border:1px solid rgba(255,255,255,.18); cursor:pointer;
+    background:#2b2f36; color:#fff; font-size:14px; line-height:1; flex:0 0 auto;
+  }
+  .pNote { font-size:12px; color:#8f97a3; line-height:1.45; margin:4px 0 8px; }
+  .pBal { font-size:13px; font-weight:800; color:#ffd94d; }
+  .vrow {
+    display:flex; align-items:center; gap:8px; padding:6px 2px;
+    border-bottom:1px solid rgba(255,255,255,.06); font-size:13px;
+  }
+  .vrow .grow { flex:1; min-width:0; }
+  .vrow .sub2 { display:block; font-size:11.5px; color:#8f97a3; margin-top:1px; }
+  .vrow .st { font-size:11.5px; font-weight:800; white-space:nowrap; }
+  .st.ok { color:#2ee6c8; } .st.cur { color:#ffd94d; } .st.lock { color:#8f97a3; }
+  .vbtn {
+    min-height:32px; padding:4px 12px; border:0; border-radius:7px; cursor:pointer; white-space:nowrap;
+    background:#2b2f36; color:#fff; font-weight:800; font-size:12.5px;
+  }
+  .vbtn.primary { background:#00b06f; }
+  .vbtn:disabled { opacity:.42; cursor:default; }
+  .swatch { width:18px; height:18px; border-radius:5px; border:1px solid rgba(255,255,255,.25); flex:0 0 auto; }
+  .pSect { font-size:12px; font-weight:900; letter-spacing:.06em; color:#8f97a3; margin:12px 0 2px; }
+  .passCols { display:flex; gap:12px; align-items:flex-start; }
+  .passFree { flex:1; min-width:0; }
+  .passPrem {
+    flex:0 0 104px; border:1px dashed rgba(255,255,255,.18); border-radius:10px; padding:10px 8px;
+    color:#8f97a3; font-size:12px; font-weight:700; text-align:center; line-height:1.5;
+  }
+  .calGrid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin:8px 0; }
+  .calDay {
+    background:#22272f; border:1px solid rgba(255,255,255,.08); border-radius:8px; padding:6px 2px;
+    text-align:center; font-size:11px; color:#b9c0c9; line-height:1.5;
+  }
+  .calDay b { display:block; font-size:12.5px; color:#eef2f6; }
+  .calDay.done { border-color:rgba(46,230,200,.45); color:#2ee6c8; }
+  .calDay.today { border-color:#ffd94d; background:#2a2f28; }
+  .segRow { display:flex; gap:6px; }
+  .segRow .modeBtn { flex:1; }
+  @media (max-width:700px) {
+    .calGrid { grid-template-columns:repeat(4,1fr); }
+    .passPrem { flex-basis:84px; }
+  }
+  /* Short stage (phone held sideways, rotated or real landscape): the
+     start card is nearly full of the original content, so the v3 block
+     compacts to fit under the Play button without scrolling — the chip
+     becomes one horizontal strip and all eight buttons share one row
+     (the stage is wide in this presentation, so width is plentiful). */
+  @media (orientation: portrait), (max-height: 520px) {
+    #profileChip { margin-top:5px; padding:3px 8px; display:flex; align-items:center; gap:8px; }
+    #profileChip .pcSpacer { display:none; }
+    .pcTop { font-size:11.5px; gap:5px; }
+    .pcBar { flex:0 0 84px; height:4px; margin:0; }
+    .pcSub { font-size:10px; gap:6px; }
+    #v3Btns { margin-top:4px; gap:4px; flex-wrap:nowrap; }
+    #v3Btns button { flex:1 1 0; min-height:24px; font-size:9.5px; padding:2px 2px; white-space:nowrap; overflow:hidden; }
+    #v3Btns button[data-panel="calendar"] { flex-grow:1.4; }
+  }
 </style>
 </head>
 <body>
@@ -306,9 +406,51 @@
       <div><span>Free-look</span><span>drag open screen · 👀 holds the view</span></div>
     </div>
     <button id="playBtn" type="button">▶ &nbsp;Play</button>
+    <div id="profileChip">
+      <div class="pcTop"><span id="pcLevel">Lv 1</span><span id="pcTitle"></span><span class="pcSpacer"></span><span id="pcCredits">🪙 0 cr</span></div>
+      <div class="pcBar"><div id="pcXpFill"></div></div>
+      <div class="pcSub"><span id="pcXpTxt">0 / 100 XP</span><span class="pcSpacer"></span><span id="pcStreak">🔥 0</span><span class="bdot" id="pcLoginDot"></span></div>
+    </div>
+    <div id="v3Btns">
+      <button type="button" class="modeBtn" data-mode="learn">🎓 Learn</button>
+      <button type="button" class="modeBtn" data-mode="timed">⏱ Timed</button>
+      <button type="button" data-panel="pass">🎫 PASS</button>
+      <button type="button" data-panel="calendar">📅 CALENDAR<span class="bdot" id="calDot"></span></button>
+      <button type="button" data-panel="hangar">🛠 HANGAR</button>
+      <button type="button" data-panel="shop">🛒 SHOP</button>
+      <button type="button" data-panel="bests">🏆 BESTS</button>
+      <button type="button" data-panel="settings">⚙ SETTINGS</button>
+    </div>
     <p class="fine">🎓 <b>Learn mode:</b> crashes put you back at the last gate with +5s — the full Roblox version's ranked runs end on a crash.</p>
     <p class="fine">📱 On touch screens there are just two sticks: <b>left stick — climb + turn</b>, <b>right stick — forward + strafe</b>. Push the right stick all the way in any direction to flip that way; ease it back to centre before flipping again. The 📷 and ↺ icons at the top switch the camera and reset to the pad. Timer starts when you cross Gate 1. Slow brushes are forgiven — fly the gaps, not over the canopy. 🌲</p>
     <p class="fine">🔄 <b>Landscape only:</b> this game plays sideways — if it looks rotated, turn your phone so the game sits upright.</p>
+  </div>
+</div>
+
+<div id="panelOverlay">
+  <div class="v3panel" id="panel-pass">
+    <div class="pHead"><span class="pTitle">🎫 Battle Pass — Season 1 “First Flight”</span><button class="pClose" type="button" data-close aria-label="Close">✕</button></div>
+    <div id="passBody"></div>
+  </div>
+  <div class="v3panel" id="panel-calendar">
+    <div class="pHead"><span class="pTitle">📅 Login Rewards</span><button class="pClose" type="button" data-close aria-label="Close">✕</button></div>
+    <div id="calBody"></div>
+  </div>
+  <div class="v3panel" id="panel-hangar">
+    <div class="pHead"><span class="pTitle">🛠 Hangar</span><button class="pClose" type="button" data-close aria-label="Close">✕</button></div>
+    <div id="hangarBody"></div>
+  </div>
+  <div class="v3panel" id="panel-shop">
+    <div class="pHead"><span class="pTitle">🛒 Shop — credits only</span><button class="pClose" type="button" data-close aria-label="Close">✕</button></div>
+    <div id="shopBody"></div>
+  </div>
+  <div class="v3panel" id="panel-bests">
+    <div class="pHead"><span class="pTitle">🏆 Your bests</span><button class="pClose" type="button" data-close aria-label="Close">✕</button></div>
+    <div id="bestsBody"></div>
+  </div>
+  <div class="v3panel" id="panel-settings">
+    <div class="pHead"><span class="pTitle">⚙ Settings</span><button class="pClose" type="button" data-close aria-label="Close">✕</button></div>
+    <div id="settingsBody"></div>
   </div>
 </div>
 </div><!-- /#stage -->
@@ -721,6 +863,16 @@ function paintCheckpoints(){
   var g = gates[state.nextGate];
   if(g){ beam.visible = true; beam.position.set(g.ax, g.cy, g.az); }
   else beam.visible = false;
+  // v3 aura: an accent ring around the NEXT gate, tinted by the equipped aura.
+  if(auraRing){
+    var as = loadSave();
+    if(g && as.equipped.aura && AURAS[as.equipped.aura]){
+      auraRing.visible = true;
+      auraRing.position.set(g.x, g.cy, g.z);
+      auraRing.rotation.set(0, Math.atan2(g.dirX, g.dirZ), 0);
+      auraRing.material.color.set(AURAS[as.equipped.aura].color);
+    } else auraRing.visible = false;
+  }
 }
 
 // ---------- Collision broad-phase grid ----------
@@ -828,12 +980,251 @@ var flipArmed = true;
 var autoTilt = 0; // FPV speed-linked camera tilt (rad), smoothed in frame()
 // Best time for the one course, under its original storage key.
 var BEST_KEY = 'dfr-best-seed20261129';
-function loadBest(){
-  state.best = null;
+// ---------- v3 PROGRESSION (mirrors the Roblox Luau v3 numbers) ----------
+// One versioned save object in localStorage. Corrupt or absent data
+// falls back to clean defaults — a bad save must never crash the game.
+var SAVE_KEY = 'dfr-save-v1';
+var SAVE = null;
+
+var CLASS_ORDER = ['D1','D2','D3','D4','D5'];
+var BASE_PAR_MS = 30708;
+var CLASSES = {
+  D1:{name:'Scout',       unlock:1,  speed:1.00, accel:1.00, drag:1.00, par:Math.round(BASE_PAR_MS*1.000)},
+  D2:{name:'Racer',       unlock:5,  speed:1.06, accel:1.05, drag:0.97, par:Math.round(BASE_PAR_MS*0.944)},
+  D3:{name:'Interceptor', unlock:10, speed:1.12, accel:1.10, drag:0.94, par:Math.round(BASE_PAR_MS*0.899)},
+  D4:{name:'Phantom',     unlock:18, speed:1.18, accel:1.16, drag:0.91, par:Math.round(BASE_PAR_MS*0.859)},
+  D5:{name:'Apex',        unlock:27, speed:1.24, accel:1.22, drag:0.88, par:Math.round(BASE_PAR_MS*0.828)}
+};
+var LIVERIES = {
+  factory:{name:'Factory Grey', color:'rgb(32,36,42)'},
+  slate:{name:'Slate', color:'rgb(96,110,128)'},
+  signal:{name:'Signal Orange', color:'rgb(232,110,40)'},
+  aurora:{name:'Aurora', color:'rgb(64,200,190)'},
+  moss:{name:'Moss', color:'rgb(96,122,70)'},
+  sunrise:{name:'Sunrise', color:'rgb(240,170,80)'},
+  glacier:{name:'Glacier', color:'rgb(170,210,225)'},
+  copperhead:{name:'Copperhead', color:'rgb(184,102,58)'},
+  nightpine:{name:'Night Pine', color:'rgb(30,62,46)'},
+  snowline:{name:'Snowline', color:'rgb(226,231,236)'},
+  goldenhour:{name:'Golden Hour', color:'rgb(250,200,92)'},
+  meadow:{name:'Meadow', color:'rgb(122,190,92)'},
+  crimson:{name:'Crimson', color:'rgb(190,42,56)'},
+  dawn:{name:'Dawn', color:'rgb(245,182,160)'}
+};
+var TRAILS = {
+  none:{name:'No Trail', color:null},
+  vapor:{name:'White Vapor', color:'rgb(255,255,255)'},
+  teal:{name:'Teal Ribbon', color:'rgb(0,200,200)'},
+  ember:{name:'Ember', color:'rgb(255,120,30)'},
+  mist:{name:'Mist', color:'rgb(190,205,220)'},
+  silver:{name:'Silver', color:'rgb(210,210,215)'},
+  frost:{name:'Frost', color:'rgb(170,215,245)'},
+  dusk:{name:'Dusk', color:'rgb(150,110,220)'},
+  auroratrail:{name:'Aurora Trail', color:'rgb(40,220,180)'},
+  comet:{name:'Comet', color:'rgb(250,190,80)'},
+  prism:{name:'Prism', color:null, prism:true}
+};
+var AURAS = {
+  pine:{name:'Pine Ring', color:'rgb(80,200,120)'},
+  amber:{name:'Amber Ring', color:'rgb(255,180,60)'},
+  copper:{name:'Copper Ring', color:'rgb(220,130,80)'},
+  ice:{name:'Ice Ring', color:'rgb(150,220,255)'},
+  violet:{name:'Violet Ring', color:'rgb(170,120,255)'},
+  afterglow:{name:'Afterglow Ring', color:'rgb(255,130,170)'},
+  bronze:{name:'Bronze Ring', color:'rgb(205,135,86)'}
+};
+var LEVEL_GRANTS = {
+  5:{cr:150, livery:'meadow'}, 10:{cr:250, trail:'comet'}, 15:{cr:400, aura:'bronze'},
+  20:{cr:600, livery:'crimson'}, 25:{cr:900, trail:'prism'}, 30:{cr:1500, title:'Ace Pilot'}
+};
+var PASS_REWARDS = [null,
+  {cr:100},{cr:75},{title:'Pine Rookie'},{cr:75},{livery:'moss'},{cr:100},{cr:100},{trail:'mist'},{cr:100},{aura:'pine'},
+  {cr:125},{cr:125},{title:'Ridge Runner'},{cr:125},{livery:'slate'},{cr:150},{cr:150},{trail:'silver'},{cr:150},{aura:'amber'},
+  {cr:175},{cr:175},{livery:'nightpine'},{title:'Canopy Pilot'},{livery:'snowline'},{cr:200},{cr:200},{cr:225},{cr:250},{title:'First Flight'}
+];
+var LOGIN_REWARDS = [50,75,100,125,150,200,250];
+var SHOP_LIVERIES = [['factory',0],['slate',100],['signal',160],['aurora',260]];
+var SHOP_TRAILS = [['none',0],['vapor',220],['teal',360],['ember',600]];
+var STREAK_CHESTS = {3:100, 7:250, 14:500, 30:1000};
+
+function xpForLevel(n){ return Math.round(100 * Math.pow(n - 1, 1.5)); }
+function levelForXp(xp){ var n = 1; while(xpForLevel(n + 1) <= xp) n++; return n; }
+function passCum(tier){ return 10 * tier * tier + 190 * tier; } // tier 1 = 200 … tier 30 = 14,700
+
+function dayStr(d){
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+function todayStr(){ return dayStr(new Date()); }
+function dayDiff(a, b){ // whole local days from date-string a to date-string b
+  var pa = a.split('-'), pb = b.split('-');
+  return Math.round((Date.UTC(+pb[0], +pb[1] - 1, +pb[2]) - Date.UTC(+pa[0], +pa[1] - 1, +pa[2])) / 86400000);
+}
+
+function defaultSave(){
+  return {
+    v: 1, xp: 0, passXp: 0, credits: 0, levelGranted: 1,
+    finishes: {date: '', count: 0},
+    passClaimed: [],
+    owned: {liveries: ['factory'], trails: ['none'], auras: [], titles: []},
+    equipped: {class: 'D1', livery: 'factory', trail: 'none', aura: null, title: null},
+    bests: {D1: null, D2: null, D3: null, D4: null, D5: null},
+    login: {lastClaim: null, nextDay: 1},
+    streak: {count: 0, lastDay: null, freezes: 0, chests: []},
+    mode: 'learn',
+    settings: {fov: true, shake: true, graphics: 'auto'}
+  };
+}
+function loadSave(){
+  if(SAVE) return SAVE;
+  var s = null;
   try {
-    var v = parseFloat(localStorage.getItem(BEST_KEY));
-    if(isFinite(v) && v > 0) state.best = v;
-  } catch(e){}
+    var raw = localStorage.getItem(SAVE_KEY);
+    if(raw) s = JSON.parse(raw);
+  } catch(e){ s = null; }
+  if(!s || typeof s !== 'object' || s.v !== 1 || typeof s.xp !== 'number' || !s.equipped || !s.owned || !s.bests){
+    s = defaultSave();
+    // Migrate the legacy single-course best into the D1 personal best.
+    try {
+      var legacy = parseFloat(localStorage.getItem(BEST_KEY));
+      if(isFinite(legacy) && legacy > 0) s.bests.D1 = legacy;
+    } catch(e){}
+  }
+  SAVE = s;
+  return s;
+}
+function saveSave(){
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch(e){}
+}
+function curClass(){ var s = loadSave(); return CLASSES[s.equipped.class] || CLASSES.D1; }
+
+// v3 runtime FX state (meshes are built in v3Init, before frame() runs)
+var crashShake = 0, curFov = 72;
+var auraRing = null, trailLine = null, trailPosAttr = null, trailColAttr = null;
+var trailPts = [];
+var TRAIL_N = 22;
+
+function grantItem(kind, id){
+  var arr = SAVE.owned[kind];
+  if(arr && arr.indexOf(id) < 0) arr.push(id);
+}
+function applyReward(r){ // returns credits granted
+  if(!r) return 0;
+  var cr = 0;
+  if(r.cr){ SAVE.credits += r.cr; cr = r.cr; }
+  if(r.livery) grantItem('liveries', r.livery);
+  if(r.trail) grantItem('trails', r.trail);
+  if(r.aura) grantItem('auras', r.aura);
+  if(r.title) grantItem('titles', r.title);
+  return cr;
+}
+function rewardLabel(r){
+  if(!r) return '';
+  if(r.cr) return '+' + r.cr + ' cr';
+  if(r.livery) return LIVERIES[r.livery].name + ' livery';
+  if(r.trail) return TRAILS[r.trail].name + ' trail';
+  if(r.aura) return AURAS[r.aura].name + ' aura';
+  if(r.title) return '“' + r.title + '” title';
+  return '';
+}
+// Every XP point also adds 1 pass XP. Level-up grants and pass-tier
+// rewards apply exactly once, when first reached.
+function gainXp(amount){
+  var res = {levels: [], tiers: []};
+  if(amount > 0){ SAVE.xp += amount; SAVE.passXp += amount; }
+  var lvl = levelForXp(SAVE.xp);
+  while(SAVE.levelGranted < lvl){
+    SAVE.levelGranted++;
+    res.levels.push(SAVE.levelGranted);
+    applyReward(LEVEL_GRANTS[SAVE.levelGranted]);
+  }
+  for(var t = 1; t <= 30; t++){
+    if(SAVE.passXp >= passCum(t) && SAVE.passClaimed.indexOf(t) < 0){
+      SAVE.passClaimed.push(t);
+      res.tiers.push(t);
+      applyReward(PASS_REWARDS[t]);
+    }
+  }
+  return res;
+}
+function settleStreak(today){
+  var st = SAVE.streak, chest = 0;
+  if(st.lastDay === today) return 0;
+  var gap = st.lastDay ? dayDiff(st.lastDay, today) : 999;
+  if(gap === 1) st.count++;
+  else if(gap === 2 && st.freezes > 0){ st.freezes--; st.count++; } // one missed day, freeze saves the chain
+  else st.count = 1;
+  st.lastDay = today;
+  if(st.count % 7 === 0 && st.freezes < 3) st.freezes++;
+  [3, 7, 14, 30].forEach(function(m){
+    if(st.count >= m && st.chests.indexOf(m) < 0){
+      st.chests.push(m);
+      chest += STREAK_CHESTS[m];
+      if(m === 30) grantItem('titles', 'Unbroken');
+    }
+  });
+  return chest;
+}
+function medalFor(ms, clsId){
+  var par = CLASSES[clsId].par;
+  return ms <= par ? 'gold' : (ms <= par * 1.15 ? 'silver' : (ms <= par * 1.35 ? 'bronze' : 'none'));
+}
+// Settles a finished run exactly once (guarded by state.settled at the
+// call site): run credits + medal, daily-capped XP, streak, best.
+function settleRun(totalSeconds){
+  var clsId = SAVE.equipped.class;
+  var creditsBefore = SAVE.credits;
+  var medal = medalFor(totalSeconds * 1000, clsId);
+  SAVE.credits += 10 + ({gold: 20, silver: 10, bronze: 5, none: 0})[medal];
+  var today = todayStr();
+  if(SAVE.finishes.date !== today) SAVE.finishes = {date: today, count: 0};
+  var xp = 0;
+  if(SAVE.finishes.count === 0) xp += 100; // first finish of the day
+  if(SAVE.finishes.count < 6) xp += 50;    // per-finish award, capped at 6/day
+  SAVE.finishes.count++;
+  var chest = settleStreak(today);
+  SAVE.credits += chest;
+  var gi = gainXp(xp);
+  var prevBest = SAVE.bests[clsId];
+  var isBest = (typeof prevBest !== 'number' || totalSeconds < prevBest);
+  if(isBest){ SAVE.bests[clsId] = totalSeconds; state.best = totalSeconds; }
+  else state.best = prevBest;
+  saveSave();
+  return {xp: xp, credits: SAVE.credits - creditsBefore, medal: medal, isBest: isBest,
+          levels: gi.levels, tiers: gi.tiers, chest: chest};
+}
+function displayStreak(){
+  var st = SAVE.streak;
+  if(!st.lastDay) return 0;
+  var gap = dayDiff(st.lastDay, todayStr());
+  if(gap <= 1) return st.count;
+  if(gap === 2 && st.freezes > 0) return st.count;
+  return 0;
+}
+function loginState(){
+  var today = todayStr();
+  var claimedToday = SAVE.login.lastClaim === today;
+  var day = SAVE.login.nextDay || 1;
+  if(!claimedToday){
+    if(!SAVE.login.lastClaim) day = 1;
+    else if(dayDiff(SAVE.login.lastClaim, today) !== 1) day = 1; // missed a day — cycle restarts
+  }
+  return {claimedToday: claimedToday, day: day};
+}
+function claimLogin(){
+  var ls = loginState();
+  if(ls.claimedToday) return;
+  SAVE.credits += LOGIN_REWARDS[ls.day - 1];
+  if(ls.day === 7) grantItem('liveries', 'dawn');
+  SAVE.login.lastClaim = todayStr();
+  SAVE.login.nextDay = ls.day % 7 + 1;
+  saveSave();
+}
+
+// Best time for the equipped class, from the v3 save.
+function loadBest(){
+  var s = loadSave();
+  var b = s.bests[s.equipped.class];
+  state.best = (typeof b === 'number' && b > 0) ? b : null;
   el('bestVal').textContent = state.best !== null ? fmt(state.best) : '—';
 }
 
@@ -852,7 +1243,7 @@ function respawn(resetRun){
   var camMin = terrainH(camPos.x, camPos.z) + 2.2; if(camPos.y < camMin) camPos.y = camMin;
   camera.position.copy(camPos);
   if(resetRun){
-    state.nextGate = 0; state.running = false; state.finished = false;
+    state.nextGate = 0; state.running = false; state.finished = false; state.settled = false;
     state.runTime = 0; state.lastSplit = 0; state.crashes = 0;
     paintCheckpoints();
   }
@@ -1091,12 +1482,25 @@ function completeCheckpoint(g){
   if(state.nextGate >= gates.length){
     state.finished = true; state.running = false;
     var total = state.runTime;
-    var isBest = (state.best===null || total < state.best);
-    if(isBest){ state.best = total; try{ localStorage.setItem(BEST_KEY, String(total)); }catch(e){} }
-    el('bestVal').textContent = fmt(state.best);
-    var sub = isBest ? '⭐ New best time! Press T to run it again' : 'Best: '+fmt(state.best)+' · Press T to run it again';
+    var stl = null;
+    if(!state.settled){ state.settled = true; stl = settleRun(total); } // v3: settle exactly once, at the finish moment
+    el('bestVal').textContent = state.best !== null ? fmt(state.best) : '—';
+    var sub = (stl && stl.isBest) ? '⭐ New best time! Press T to run it again' : 'Best: '+fmt(state.best)+' · Press T to run it again';
     if(state.crashes > 0) sub = '+'+(state.crashes*5)+'s penalties · ' + sub;
     flashBanner('🏁 FINISH! '+fmt(total), sub, true);
+    if(stl){
+      // v3 result lines, appended under the existing banner lines.
+      var medalNames = {gold:'🥇 Gold medal', silver:'🥈 Silver medal', bronze:'🥉 Bronze medal', none:'No medal'};
+      var extra = '<small>' + medalNames[stl.medal] + ' · ' + SAVE.equipped.class + ' par ' + (CLASSES[SAVE.equipped.class].par/1000).toFixed(2) + 's</small>';
+      if(SAVE.equipped.title) extra += '<small>🏷 ' + SAVE.equipped.title + ' · Lv ' + levelForXp(SAVE.xp) + '</small>';
+      if(stl.xp > 0) extra += '<small>⭐ +' + stl.xp + ' XP</small>';
+      if(stl.credits > 0) extra += '<small>🪙 +' + stl.credits + ' credits</small>';
+      stl.levels.forEach(function(L){ extra += '<small>🆙 Level up — Lv ' + L + '!</small>'; });
+      if(stl.tiers.length) extra += '<small>🎫 Pass tier ' + stl.tiers[stl.tiers.length-1] + ' reached</small>';
+      if(stl.chest > 0) extra += '<small>🎁 Streak chest: +' + stl.chest + ' cr</small>';
+      el('banner').innerHTML += extra;
+      renderProfile();
+    }
   }
   paintCheckpoints();
 }
@@ -1207,6 +1611,14 @@ function respawnAfterCrash(){
 }
 function doCrash(){
   var impact = Math.round(state.vel.length());
+  if(SAVE && SAVE.settings.shake) crashShake = 1;
+  // TIMED mode (§8): a crash ends the run with no settlement.
+  if(SAVE && SAVE.mode === 'timed'){
+    respawn(true);
+    flashBanner('💥 CRASHED — run over',
+      'Impact at ' + impact + ' st/s (limit 27) — Timed mode: a crash ends the run, no rewards');
+    return;
+  }
   var backTo = respawnAfterCrash();
   var where = backTo > 0 ? 'Gate ' + backTo : 'the pad';
   flashBanner('💥 CRASHED — back to ' + where + ' · +5s',
@@ -1318,15 +1730,20 @@ function tick(dt){
   var thrust = TUNE.Gravity/Math.max(cosT,0.3) + climb * TUNE.ClimbMult * TUNE.Gravity;
   if(flip.active) thrust += 0.9 * TUNE.Gravity;
   thrust = Math.max(0, Math.min(TUNE.MaxThrustMult*TUNE.Gravity, thrust));
+  thrust *= curClass().accel; // v3 drone class: thrust × accelMul
   lastThrust = thrust; lastTiltMag = tiltMag;
 
   _e.set(state.pitch + flip.pitch, state.yaw, effRoll); _q.setFromEuler(_e);
   _up.set(0,1,0).applyQuaternion(_q); // thrust direction
 
   // 6 — DRAG: linear DragK on horizontal axes (sets the ~76 st/s terminal)
-  var ax = _up.x*thrust - TUNE.DragK*state.vel.x;
-  var ay = _up.y*thrust - TUNE.Gravity - 1.5*state.vel.y;
-  var az = _up.z*thrust - TUNE.DragK*state.vel.z;
+  // v3 drone class: DragK ÷ speedMul (terminal speed scales by speedMul),
+  // vertical drag coefficient (the 1.5 term) × dragMul.
+  var clsDrag = curClass();
+  var dragK = TUNE.DragK / clsDrag.speed;
+  var ax = _up.x*thrust - dragK*state.vel.x;
+  var ay = _up.y*thrust - TUNE.Gravity - 1.5*clsDrag.drag*state.vel.y;
+  var az = _up.z*thrust - dragK*state.vel.z;
   // Mid-flip the thrust vector sweeps through straight-down; feed a
   // world-up compensation proportional to how far the thrust axis has
   // tipped away from up, so the flip costs only a few units of altitude.
@@ -1404,6 +1821,18 @@ function frame(){
     camera.position.copy(state.pos); camera.position.y -= 0.6;
   }
 
+  // --- v3 settings FX: speed FOV kick ( widens with speed ), crash
+  // shake (decaying offset, set by doCrash), and the equipped trail ---
+  var fovTgt = 72 + ((SAVE && SAVE.settings.fov) ? Math.min(12, state.vel.length() * 0.11) : 0);
+  curFov += (fovTgt - curFov) * Math.min(1, fdt * 5);
+  if(Math.abs(curFov - camera.fov) > 0.02){ camera.fov = curFov; camera.updateProjectionMatrix(); }
+  if(crashShake > 0.003){
+    camera.position.x += (Math.random() - 0.5) * crashShake * 1.5;
+    camera.position.y += (Math.random() - 0.5) * crashShake * 1.5;
+    crashShake *= Math.exp(-fdt * 6);
+  } else crashShake = 0;
+  updateTrail();
+
   // --- HUD (cached elements, write-on-change only) ---
   var spd = Math.round(state.vel.length());
   hudSet('speedVal', spd + ' st/s');
@@ -1444,7 +1873,7 @@ function frame(){
   _frameMs = _frameMs*0.95 + (fdt*1000)*0.05;
   if(++_prFrames >= 90){
     _prFrames = 0;
-    if(_frameMs > 26 && pixelRatio > 1){
+    if(_frameMs > 26 && pixelRatio > 1 && SAVE && SAVE.settings.graphics === 'auto'){
       pixelRatio = Math.max(1, pixelRatio - 0.25);
       renderer.setPixelRatio(pixelRatio);
       var _s = stageSize(); renderer.setSize(_s.w, _s.h);
@@ -1457,6 +1886,7 @@ function frame(){
 paintCheckpoints();
 el('gateVal').textContent = '1 / ' + gates.length;
 loadBest();
+v3Init();
 el('vtermVal').textContent = ((TUNE.Gravity/Math.cos(TUNE.MaxTilt))*Math.sin(TUNE.MaxTilt)/TUNE.DragK).toFixed(1)+' st/s';
 frame();
 
@@ -1498,6 +1928,290 @@ document.getElementById('playBtn').addEventListener('click', function(){
   flashBanner('🚁 Drone Forest Run', COURSE.playSub);
 });
 
+// ---------- v3 UI: profile chip, panels, shop/hangar actions ----------
+function applyLivery(){
+  if(bodyMat && SAVE) bodyMat.color.set(LIVERIES[SAVE.equipped.livery].color);
+}
+function applyGraphics(){
+  if(!SAVE) return;
+  var mode = SAVE.settings.graphics;
+  pixelRatio = (mode === 'low') ? 1 : Math.min(window.devicePixelRatio || 1, PR_CAP);
+  renderer.setPixelRatio(pixelRatio);
+  var s = stageSize(); renderer.setSize(s.w, s.h);
+}
+function renderProfile(){
+  if(!SAVE) return;
+  var lvl = levelForXp(SAVE.xp);
+  el('pcLevel').textContent = 'Lv ' + lvl;
+  el('pcTitle').textContent = SAVE.equipped.title ? '· ' + SAVE.equipped.title : '';
+  el('pcCredits').textContent = '🪙 ' + SAVE.credits + ' cr';
+  var cur = xpForLevel(lvl), next = xpForLevel(lvl + 1);
+  var pct = next > cur ? Math.max(0, Math.min(100, (SAVE.xp - cur) / (next - cur) * 100)) : 100;
+  el('pcXpFill').style.width = pct + '%';
+  el('pcXpTxt').textContent = SAVE.xp + ' / ' + next + ' XP';
+  el('pcStreak').textContent = '🔥 ' + displayStreak() + (SAVE.streak.freezes > 0 ? ' · 🧊×' + SAVE.streak.freezes : '');
+  var unclaimed = SAVE.login.lastClaim !== todayStr();
+  el('pcLoginDot').style.display = unclaimed ? 'inline-block' : 'none';
+  el('calDot').style.display = unclaimed ? 'inline-block' : 'none';
+  var mb = document.querySelectorAll('[data-mode]');
+  for(var i = 0; i < mb.length; i++) mb[i].classList.toggle('on', mb[i].getAttribute('data-mode') === SAVE.mode);
+}
+
+var openPanelName = null;
+function openPanel(name){
+  openPanelName = name;
+  el('panelOverlay').classList.add('open');
+  var names = ['pass', 'calendar', 'hangar', 'shop', 'bests', 'settings'];
+  names.forEach(function(n){ el('panel-' + n).classList.toggle('open', n === name); });
+  if(name === 'pass') renderPass();
+  else if(name === 'calendar') renderCalendar();
+  else if(name === 'hangar') renderHangar();
+  else if(name === 'shop') renderShop();
+  else if(name === 'bests') renderBests();
+  else if(name === 'settings') renderSettings();
+}
+function closePanels(){
+  openPanelName = null;
+  el('panelOverlay').classList.remove('open');
+}
+function refreshOpenPanel(){ if(openPanelName) openPanel(openPanelName); }
+
+function renderPass(){
+  var reached = 0;
+  for(var t = 1; t <= 30; t++) if(SAVE.passXp >= passCum(t)) reached = t;
+  var html = '<p class="pNote">Pass XP: <b>' + SAVE.passXp + '</b> — every XP you earn adds 1 pass XP. Free track only; rewards grant automatically when a tier is reached.</p>';
+  if(reached < 30) html += '<p class="pNote">Tier ' + (reached + 1) + ' at ' + passCum(reached + 1) + ' pass XP (' + (passCum(reached + 1) - SAVE.passXp) + ' to go).</p>';
+  else html += '<p class="pNote">All 30 tiers reached. 🎉</p>';
+  html += '<div class="passCols"><div class="passFree">';
+  for(var i = 1; i <= 30; i++){
+    var claimed = SAVE.passClaimed.indexOf(i) >= 0;
+    var st, cls;
+    if(claimed){ st = '✓ Claimed'; cls = 'ok'; }
+    else if(i === reached + 1){ st = 'Current'; cls = 'cur'; }
+    else { st = 'Locked'; cls = 'lock'; }
+    html += '<div class="vrow"><span class="grow"><b>Tier ' + i + '</b> · ' + passCum(i) + ' XP<span class="sub2">' + rewardLabel(PASS_REWARDS[i]) + '</span></span><span class="st ' + cls + '">' + st + '</span></div>';
+  }
+  html += '</div><div class="passPrem">Premium — coming soon</div></div>';
+  el('passBody').innerHTML = html;
+}
+
+function renderCalendar(){
+  var ls = loginState();
+  var chainIntact = SAVE.login.lastClaim && (ls.claimedToday || dayDiff(SAVE.login.lastClaim, todayStr()) === 1);
+  var claimedDay = ls.claimedToday ? (SAVE.login.nextDay === 1 ? 7 : SAVE.login.nextDay - 1) : 0;
+  var html = '<div class="calGrid">';
+  for(var d = 1; d <= 7; d++){
+    var cls = '', mark = '';
+    if(ls.claimedToday){
+      if(d < claimedDay){ cls = 'done'; mark = ' ✓'; }
+      else if(d === claimedDay){ cls = 'done'; mark = ' ✓ today'; }
+      else if(d === claimedDay % 7 + 1){ mark = ' · next'; }
+    } else {
+      if(chainIntact && d < ls.day){ cls = 'done'; mark = ' ✓'; }
+      else if(d === ls.day){ cls = 'today'; mark = ' · today'; }
+    }
+    var reward = '+' + LOGIN_REWARDS[d - 1] + ' cr' + (d === 7 ? '<br>+ Dawn livery' : '');
+    html += '<div class="calDay ' + cls + '"><b>Day ' + d + '</b>' + reward + '<br>' + mark + '</div>';
+  }
+  html += '</div>';
+  html += '<p class="pNote">One reward per day. Miss a day and the cycle restarts at Day 1. 🔥 Streak: ' + displayStreak() + ' day(s) · 🧊 freezes banked: ' + SAVE.streak.freezes + '</p>';
+  if(ls.claimedToday) html += '<button class="vbtn" type="button" disabled>✓ Claimed today — come back tomorrow</button>';
+  else html += '<button class="vbtn primary" type="button" data-act="claim">Claim Day ' + ls.day + ' · +' + LOGIN_REWARDS[ls.day - 1] + ' cr' + (ls.day === 7 ? ' + Dawn livery' : '') + '</button>';
+  el('calBody').innerHTML = html;
+}
+
+function equipBtn(kind, id, isEq){
+  if(isEq) return '<button class="vbtn" type="button" disabled>Equipped</button>';
+  return '<button class="vbtn primary" type="button" data-act="equip" data-kind="' + kind + '" data-id="' + id + '">Equip</button>';
+}
+function renderHangar(){
+  var lvl = levelForXp(SAVE.xp);
+  var html = '<p class="pNote">Classes are weight divisions — you only race your own class. Each class has its own par and its own personal best.</p>';
+  html += '<div class="pSect">DRONE CLASSES</div>';
+  CLASS_ORDER.forEach(function(id){
+    var c = CLASSES[id];
+    var owned = lvl >= c.unlock, isEq = SAVE.equipped.class === id;
+    var btn;
+    if(isEq) btn = '<button class="vbtn" type="button" disabled>Equipped</button>';
+    else if(owned) btn = '<button class="vbtn primary" type="button" data-act="class" data-id="' + id + '">Equip</button>';
+    else btn = '<span class="st lock">🔒 Unlocks at Lv ' + c.unlock + '</span>';
+    html += '<div class="vrow"><span class="grow"><b>' + id + ' · ' + c.name + '</b><span class="sub2">Speed ×' + c.speed.toFixed(2) + ' · Accel ×' + c.accel.toFixed(2) + ' · Drag ×' + c.drag.toFixed(2) + ' · Par ' + (c.par / 1000).toFixed(2) + 's</span></span>' + btn + '</div>';
+  });
+  html += '<div class="pSect">LIVERIES</div>';
+  SAVE.owned.liveries.forEach(function(id){
+    html += '<div class="vrow"><span class="swatch" style="background:' + LIVERIES[id].color + '"></span><span class="grow">' + LIVERIES[id].name + '</span>' + equipBtn('liveries', id, SAVE.equipped.livery === id) + '</div>';
+  });
+  html += '<div class="pSect">TRAILS</div>';
+  SAVE.owned.trails.forEach(function(id){
+    var sw = TRAILS[id].prism ? 'background:linear-gradient(90deg,#f66,#fc3,#6f6,#3cf,#b6f)' : (TRAILS[id].color ? 'background:' + TRAILS[id].color : 'background:transparent');
+    html += '<div class="vrow"><span class="swatch" style="' + sw + '"></span><span class="grow">' + TRAILS[id].name + '</span>' + equipBtn('trails', id, SAVE.equipped.trail === id) + '</div>';
+  });
+  html += '<div class="pSect">AURAS · NEXT-GATE RING</div>';
+  if(!SAVE.owned.auras.length) html += '<p class="pNote">No auras yet — they come from levels, the pass and streaks.</p>';
+  SAVE.owned.auras.forEach(function(id){
+    html += '<div class="vrow"><span class="swatch" style="background:' + AURAS[id].color + '"></span><span class="grow">' + AURAS[id].name + '</span>' + equipBtn('auras', id, SAVE.equipped.aura === id) + '</div>';
+  });
+  if(SAVE.owned.auras.length && SAVE.equipped.aura) html += '<div class="vrow"><span class="grow">No aura</span>' + equipBtn('auras', 'none', false) + '</div>';
+  html += '<div class="pSect">TITLES</div>';
+  if(!SAVE.owned.titles.length) html += '<p class="pNote">No titles yet — earn them from the pass, levels and streaks.</p>';
+  SAVE.owned.titles.forEach(function(tt){
+    html += '<div class="vrow"><span class="grow">🏷 ' + tt + '</span>' + equipBtn('titles', tt, SAVE.equipped.title === tt) + '</div>';
+  });
+  if(SAVE.owned.titles.length && SAVE.equipped.title) html += '<div class="vrow"><span class="grow">No title</span>' + equipBtn('titles', 'none', false) + '</div>';
+  el('hangarBody').innerHTML = html;
+}
+
+function shopRow(kind, id, price, defs){
+  var owned = SAVE.owned[kind].indexOf(id) >= 0;
+  var isEq = (kind === 'liveries' && SAVE.equipped.livery === id) || (kind === 'trails' && SAVE.equipped.trail === id);
+  var def = defs[id];
+  var sw = def.prism ? 'background:linear-gradient(90deg,#f66,#fc3,#6f6,#3cf,#b6f)' : (def.color ? 'background:' + def.color : 'background:transparent');
+  var btn;
+  if(isEq) btn = '<button class="vbtn" type="button" disabled>Equipped</button>';
+  else if(owned) btn = equipBtn(kind, id, false);
+  else if(SAVE.credits >= price) btn = '<button class="vbtn primary" type="button" data-act="buy" data-kind="' + kind + '" data-id="' + id + '">Buy · ' + price + ' cr</button>';
+  else btn = '<button class="vbtn" type="button" disabled>' + price + ' cr</button>';
+  return '<div class="vrow"><span class="swatch" style="' + sw + '"></span><span class="grow">' + def.name + (owned ? '<span class="sub2">Owned</span>' : '') + '</span>' + btn + '</div>';
+}
+function renderShop(){
+  var html = '<p class="pBal">🪙 ' + SAVE.credits + ' cr</p>';
+  html += '<p class="pNote">Credits are earned by flying — finishes, medals, levels, the pass, login days and streak chests. Nothing here costs real money.</p>';
+  html += '<div class="pSect">LIVERIES</div>';
+  SHOP_LIVERIES.forEach(function(it){ html += shopRow('liveries', it[0], it[1], LIVERIES); });
+  html += '<div class="pSect">TRAILS</div>';
+  SHOP_TRAILS.forEach(function(it){ html += shopRow('trails', it[0], it[1], TRAILS); });
+  html += '<p class="pNote">More liveries, trails, auras and titles are granted free through levels, the Battle Pass, login rewards and streaks — they are never sold.</p>';
+  el('shopBody').innerHTML = html;
+}
+
+function renderBests(){
+  var html = '<p class="pNote">This preview has no server — these are your own best times on this phone.</p>';
+  var medalNames = {gold: '🥇 Gold', silver: '🥈 Silver', bronze: '🥉 Bronze', none: '—'};
+  CLASS_ORDER.forEach(function(id){
+    var b = SAVE.bests[id];
+    var right = (typeof b === 'number') ? fmt(b) + ' · ' + medalNames[medalFor(b * 1000, id)] : 'no time yet';
+    html += '<div class="vrow"><span class="grow"><b>' + id + ' · ' + CLASSES[id].name + '</b><span class="sub2">Course 1 · Forest Run · par ' + (CLASSES[id].par / 1000).toFixed(2) + 's</span></span><span class="st ' + (typeof b === 'number' ? 'ok' : 'lock') + '">' + right + '</span></div>';
+  });
+  el('bestsBody').innerHTML = html;
+}
+
+function renderSettings(){
+  var s = SAVE.settings;
+  function onOff(v){ return v ? 'On' : 'Off'; }
+  var html = '';
+  html += '<div class="vrow"><span class="grow"><b>Speed FOV kick</b><span class="sub2">Camera widens as you fly faster</span></span><button class="vbtn" type="button" data-set="fov">' + onOff(s.fov) + '</button></div>';
+  html += '<div class="vrow"><span class="grow"><b>Crash shake</b><span class="sub2">Camera shake on a crash</span></span><button class="vbtn" type="button" data-set="shake">' + onOff(s.shake) + '</button></div>';
+  html += '<div class="vrow"><span class="grow"><b>Graphics</b><span class="sub2">Auto adapts resolution to hold frame rate · Low forces the lowest step · High holds the maximum</span></span></div>';
+  html += '<div class="segRow">' +
+    '<button class="modeBtn' + (s.graphics === 'auto' ? ' on' : '') + '" type="button" data-gfx="auto">Auto</button>' +
+    '<button class="modeBtn' + (s.graphics === 'high' ? ' on' : '') + '" type="button" data-gfx="high">High</button>' +
+    '<button class="modeBtn' + (s.graphics === 'low' ? ' on' : '') + '" type="button" data-gfx="low">Low</button></div>';
+  html += '<div class="vrow"><span class="grow"><b>Run mode</b><span class="sub2">Learn: crash = back to last gate, +5s · Timed: a crash ends the run</span></span></div>';
+  html += '<div class="segRow">' +
+    '<button class="modeBtn' + (SAVE.mode === 'learn' ? ' on' : '') + '" type="button" data-mode="learn">🎓 Learn</button>' +
+    '<button class="modeBtn' + (SAVE.mode === 'timed' ? ' on' : '') + '" type="button" data-mode="timed">⏱ Timed</button></div>';
+  html += '<p class="pNote">Settings save to this phone and are still here next visit.</p>';
+  el('settingsBody').innerHTML = html;
+}
+
+function handleAct(btn){
+  var act = btn.getAttribute('data-act');
+  if(act === 'claim'){ claimLogin(); renderProfile(); renderCalendar(); return; }
+  var kind = btn.getAttribute('data-kind'), id = btn.getAttribute('data-id');
+  if(act === 'class'){
+    if(levelForXp(SAVE.xp) >= CLASSES[id].unlock){
+      SAVE.equipped.class = id;
+      loadBest(); // HUD best + state.best now track the new class
+      saveSave(); renderProfile(); refreshOpenPanel();
+    }
+    return;
+  }
+  if(act === 'buy'){
+    var table = (kind === 'liveries') ? SHOP_LIVERIES : SHOP_TRAILS;
+    var price = null;
+    table.forEach(function(it){ if(it[0] === id) price = it[1]; });
+    if(price === null || SAVE.owned[kind].indexOf(id) >= 0 || SAVE.credits < price) return;
+    SAVE.credits -= price;
+    grantItem(kind, id);
+    saveSave(); renderProfile(); refreshOpenPanel();
+    return;
+  }
+  if(act === 'equip'){
+    if(kind === 'liveries'){ SAVE.equipped.livery = id; applyLivery(); }
+    else if(kind === 'trails'){ SAVE.equipped.trail = id; }
+    else if(kind === 'auras'){ SAVE.equipped.aura = (id === 'none') ? null : id; paintCheckpoints(); }
+    else if(kind === 'titles'){ SAVE.equipped.title = (id === 'none') ? null : id; }
+    saveSave(); renderProfile(); refreshOpenPanel();
+  }
+}
+
+function v3Click(e){
+  var t = e.target;
+  if(!t.closest) return;
+  var pb = t.closest('[data-panel]');
+  if(pb){ openPanel(pb.getAttribute('data-panel')); return; }
+  if(t.closest('[data-close]')){ closePanels(); return; }
+  var ab = t.closest('[data-act]');
+  if(ab && !ab.disabled){ handleAct(ab); return; }
+  var sb = t.closest('[data-set]');
+  if(sb){
+    var k = sb.getAttribute('data-set');
+    SAVE.settings[k] = !SAVE.settings[k];
+    saveSave(); renderSettings();
+    return;
+  }
+  var gb = t.closest('[data-gfx]');
+  if(gb){ SAVE.settings.graphics = gb.getAttribute('data-gfx'); saveSave(); applyGraphics(); renderSettings(); return; }
+  var mb = t.closest('[data-mode]');
+  if(mb){ SAVE.mode = mb.getAttribute('data-mode'); saveSave(); renderProfile(); if(openPanelName === 'settings') renderSettings(); }
+}
+
+var _trailCol = new THREE.Color();
+function updateTrail(){
+  if(!trailLine || !SAVE) return;
+  var tid = SAVE.equipped.trail, def = TRAILS[tid];
+  if(!started || state.finished || !def || tid === 'none' || !def.color && !def.prism){
+    trailLine.visible = false; trailPts.length = 0; return;
+  }
+  trailPts.unshift(state.pos.x, state.pos.y - 0.2, state.pos.z);
+  while(trailPts.length > TRAIL_N * 3) trailPts.pop();
+  var n = trailPts.length / 3;
+  if(!def.prism) _trailCol.set(def.color);
+  for(var i = 0; i < TRAIL_N; i++){
+    var idx = Math.min(i, Math.max(0, n - 1));
+    trailPosAttr.setXYZ(i, trailPts[idx * 3], trailPts[idx * 3 + 1], trailPts[idx * 3 + 2]);
+    var f = 1 - i / (TRAIL_N - 1);
+    if(def.prism) _trailCol.setHSL((performance.now() * 0.00025 + i * 0.045) % 1, 0.85, 0.6);
+    trailColAttr.setXYZ(i, _trailCol.r * f * f, _trailCol.g * f * f, _trailCol.b * f * f);
+  }
+  trailPosAttr.needsUpdate = true; trailColAttr.needsUpdate = true;
+  trailLine.visible = n > 1;
+}
+
+function v3Init(){
+  loadSave();
+  // aura ring around the next gate (tinted in paintCheckpoints)
+  auraRing = new THREE.Mesh(new THREE.TorusGeometry(13.5, 0.35, 8, 44),
+    new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false}));
+  auraRing.visible = false;
+  scene.add(auraRing);
+  // trail ribbon line (positions trail the drone, colours fade to black)
+  var geo = new THREE.BufferGeometry();
+  trailPosAttr = new THREE.BufferAttribute(new Float32Array(TRAIL_N * 3), 3);
+  trailColAttr = new THREE.BufferAttribute(new Float32Array(TRAIL_N * 3), 3);
+  geo.setAttribute('position', trailPosAttr);
+  geo.setAttribute('color', trailColAttr);
+  trailLine = new THREE.Line(geo, new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false}));
+  trailLine.frustumCulled = false;
+  trailLine.visible = false;
+  scene.add(trailLine);
+  applyLivery();
+  applyGraphics();
+  renderProfile();
+  paintCheckpoints();
+  document.addEventListener('click', v3Click);
+}
+
 // Debug/testing handle: places the drone just behind the next gate, at
 // the gate's floating centre height, so a genuine pass through
 // checkCheckpoint() can be exercised on the rendered page.
@@ -1508,6 +2222,9 @@ window.__dfr = {
   terrainH: terrainH,
   course: function(){ return currentCourseKey; },
   start: function(){ started = true; var o=document.getElementById('startOverlay'); if(o) o.style.display='none'; },
+  save: function(){ return SAVE; },
+  openPanel: function(n){ openPanel(n); },
+  closePanels: function(){ closePanels(); },
   checkpoints: function(){ return gates.map(function(g){ return {kind:g.kind, x:Math.round(g.x), z:Math.round(g.z), cy:Math.round(g.cy*10)/10}; }); },
   jumpToNext: function(lxOverride, lyOverride){
     var g = gates[state.nextGate]; if(!g) return false;
