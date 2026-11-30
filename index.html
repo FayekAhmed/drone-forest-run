@@ -33,7 +33,7 @@
     #topCluster { max-width:calc(100% - 128px); }
     #statsPanel { justify-content:flex-start; }
     #navPanel { min-width:96px; }
-    .stick { bottom:calc(20px + env(safe-area-inset-bottom, 0px)); }
+    .stick { bottom:calc(32px + env(safe-area-inset-bottom, 0px)); }
     #startCard .ctlGrid { grid-template-columns:1fr; }
     #banner { white-space:normal; }
     #splitFlash { white-space:normal; }
@@ -172,31 +172,31 @@
   #touchUI { position:absolute; inset:42px 0 0 0; z-index:25; pointer-events:none; display:none; }
   body.touch #touchUI { display:block; }
   /* Sticks sized like a real FPV radio (RadioMaster-style gimbals):
-     the .stick box is only the invisible thumb-capture area — a bit
-     larger than the hardware it draws. The visible gimbal base is the
-     ::before disc (~68px), the knob is ~30px, and the knob's travel is
-     short (KNOB_TRAVEL in the stick JS), like a physical stick. */
+     the .stick box is only the invisible thumb-capture area (~160px),
+     a bit larger than the hardware it draws. The visible gimbal base is
+     the ::before disc (~104px), the knob is ~46px, and the knob's travel
+     is short (KNOB_TRAVEL in the stick JS), like a physical stick. */
   .stick {
-    position:absolute; bottom:24px; width:108px; height:108px; border-radius:50%;
+    position:absolute; bottom:calc(32px + env(safe-area-inset-bottom, 0px)); width:160px; height:160px; border-radius:50%;
     background:transparent; border:0; pointer-events:auto; touch-action:none;
   }
   .stick::before {
-    content:""; position:absolute; left:50%; top:50%; width:68px; height:68px; border-radius:50%;
+    content:""; position:absolute; left:50%; top:50%; width:104px; height:104px; border-radius:50%;
     transform:translate(-50%,-50%);
     background:radial-gradient(circle at 50% 42%, rgba(46,51,60,.94), rgba(15,17,21,.96) 72%);
     border:2px solid rgba(255,255,255,.30);
     box-shadow:inset 0 0 0 5px rgba(255,255,255,.05), inset 0 3px 8px rgba(0,0,0,.65), 0 3px 10px rgba(0,0,0,.4);
   }
   .stick::after {
-    content:""; position:absolute; left:50%; top:50%; width:42px; height:42px; border-radius:50%;
+    content:""; position:absolute; left:50%; top:50%; width:64px; height:64px; border-radius:50%;
     transform:translate(-50%,-50%);
     border:1px solid rgba(255,255,255,.13);
     box-shadow:inset 0 1px 4px rgba(0,0,0,.5);
   }
-  #stickL { left:14px; }
-  #stickR { right:14px; }
+  #stickL { left:32px; }
+  #stickR { right:32px; }
   .knob {
-    position:absolute; left:50%; top:50%; width:30px; height:30px; border-radius:50%; z-index:1;
+    position:absolute; left:50%; top:50%; width:46px; height:46px; border-radius:50%; z-index:1;
     background:radial-gradient(circle at 38% 30%, #f7f9fb, #ccd1d9 55%, #969da7);
     transform:translate(-50%,-50%);
     box-shadow:0 2px 6px rgba(0,0,0,.55), inset 0 -2px 4px rgba(0,0,0,.28), inset 0 1px 2px rgba(255,255,255,.7);
@@ -1834,7 +1834,7 @@ function makeStick(baseId, knobId, xProp, yProp, side){
   // deflection (input ±1, flips included); the visible knob only moves
   // KNOB_TRAVEL px, tracking the thumb inside that short travel and
   // recentring on release, like a spring-loaded gimbal stick.
-  var FULL_THROW = 30, KNOB_TRAVEL = 18;
+  var FULL_THROW = 48, KNOB_TRAVEL = 32;
   // PERF: the stick centre is cached on pointerdown. Reading
   // getBoundingClientRect() on EVERY pointermove forced a synchronous
   // layout reflow per move event (the HUD rewrites had dirtied layout),
@@ -1889,7 +1889,7 @@ function syncAcroKnob(){
   if(flightStyle !== 'acro' || stickActive.L) return;
   if(Math.abs(acro.throttle - _knobSyncT) < 0.002) return;
   _knobSyncT = acro.throttle;
-  var dy = (1 - 2 * acro.throttle) * 18; // 18 = KNOB_TRAVEL in makeStick
+  var dy = (1 - 2 * acro.throttle) * 32; // 32 = KNOB_TRAVEL in makeStick
   knobLEl.style.transform = 'translate(calc(-50% + 0px), calc(-50% + ' + dy.toFixed(1) + 'px))';
 }
 
