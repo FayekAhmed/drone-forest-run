@@ -121,16 +121,27 @@
   .showPopLong { animation:popfade 4s ease forwards; }
   @keyframes popfade { 0%{opacity:0; transform:translateX(-50%) scale(.85);} 10%{opacity:1; transform:translateX(-50%) scale(1);} 80%{opacity:1;} 100%{opacity:0; transform:translateX(-50%) scale(1);} }
 
-  #camTag {
-    position:absolute; top:84px; left:50%; transform:translateX(-50%); font-size:11px; font-weight:800; letter-spacing:.05em;
-    padding:5px 9px; white-space:nowrap;
+  /* Camera-mode toast (Fayek, Nov 29: the persistent centred CAM pill
+     is gone entirely). On a camera toggle only, a small one-word toast
+     ("CHASE" / "FPV") flashes in the TOP-LEFT corner — inside
+     #topCluster, so it sits beside the stats strip / icon cluster and
+     the portrait rotation carries it with the stage — then fades out
+     completely within ~1s (fully gone by 1.2s). Between toggles it is
+     invisible and takes no space. */
+  #camToast {
+    position:absolute; top:calc(100% + 6px); left:0;
+    font-size:11px; font-weight:800; letter-spacing:.06em; color:#2ee6c8;
+    background:rgba(15,17,20,.55); border:1px solid rgba(255,255,255,.10); border-radius:8px;
+    padding:4px 8px; white-space:nowrap; opacity:0; pointer-events:none;
+  }
+  #camToast.show { animation:camToastFade 1.2s ease forwards; }
+  @keyframes camToastFade { 0%{opacity:0;} 12%{opacity:1;} 62%{opacity:1;} 100%{opacity:0;} }
+  @media (prefers-reduced-motion: reduce) {
+    #camToast.show { animation-duration:.6s; }
   }
   /* On touch devices the physics readout leaves the bottom-left corner
      to the left stick entirely. */
   body.touch #physPanel { display:none; }
-  #camTag .val { color:#2ee6c8; }
-  #gimbalWrap { display:inline-block; width:86px; height:8px; background:#3a3f47; border-radius:4px; vertical-align:middle; margin-left:6px; overflow:hidden; }
-  #gimbalBar { height:100%; background:#2ee6c8; width:50%; }
 
   /* ---------- Start overlay ---------- */
   #startOverlay {
@@ -384,6 +395,7 @@
     <button id="hudRst" type="button" aria-label="Reset to start pad" title="Reset to pad">↺</button>
     <button id="hudFs" type="button" aria-label="Toggle fullscreen" title="Fullscreen" aria-pressed="false">⛶</button>
   </div>
+  <div id="camToast" aria-hidden="true"></div>
   </div><!-- /#topCluster -->
 
   <div class="panel" id="navPanel">
@@ -401,8 +413,6 @@
     <div class="row"><span class="lbl">Gimbal</span><span class="val" id="gimbalVal">0°</span></div>
     <div class="row"><span class="lbl">vTerminal @38°</span><span class="val" id="vtermVal">—</span></div>
   </div>
-
-  <div class="panel" id="camTag">CAM <span class="val" id="camVal">CHASE</span><span id="gimbalWrap"><span id="gimbalBar"></span></span></div>
 
   <div id="splitFlash"></div>
   <div id="banner"></div>
@@ -1705,7 +1715,15 @@ window.addEventListener('keyup', function(e){ keys[e.code] = false; });
 
 function toggleCam(){
   state.camMode = (state.camMode==='CHASE') ? 'FPV' : 'CHASE';
-  document.getElementById('camVal').textContent = state.camMode;
+  // Transient toast only: flash the new mode word in the top-left
+  // corner and let the CSS animation fade it out completely (~1s).
+  var toast = document.getElementById('camToast');
+  if(toast){
+    toast.textContent = state.camMode;
+    toast.classList.remove('show');
+    void toast.offsetWidth; // restart the fade if toggled again mid-flash
+    toast.classList.add('show');
+  }
 }
 document.getElementById('camBtnTop').addEventListener('click', toggleCam);
 document.getElementById('resetBtnTop').addEventListener('click', function(){ respawn(true); resetFlash(); });
@@ -2166,7 +2184,7 @@ var _back = new THREE.Vector3(), _want = new THREE.Vector3(), _lookPt = new THRE
 // unconditional text/style writes every rAF, dirtying layout each frame
 // (which is also what made stick pointermove reflows so expensive).
 var HUD = {};
-['speedVal','altVal','gateVal','gateLbl','timerVal','tiltVal','thrustVal','turnVal','brakeVal','gimbalVal','gimbalBar','navDist','navArrow','navLbl','distVal'].forEach(function(id){ HUD[id] = document.getElementById(id); });
+['speedVal','altVal','gateVal','gateLbl','timerVal','tiltVal','thrustVal','turnVal','brakeVal','gimbalVal','navDist','navArrow','navLbl','distVal'].forEach(function(id){ HUD[id] = document.getElementById(id); });
 var _hudCache = {};
 function hudSet(id, txt){
   if(_hudCache[id] !== txt){ _hudCache[id] = txt; HUD[id].textContent = txt; }
@@ -2388,8 +2406,6 @@ function frame(){
   var brakeA = TUNE.Gravity*Math.tan(TUNE.MaxTilt);
   hudSet('brakeVal', lastHs > 1 ? ((lastHs*lastHs)/(2*brakeA)).toFixed(0)+' st' : '0 st');
   hudSet('gimbalVal', Math.round(state.gimbal*180/Math.PI)+'°');
-  var gimPct = ((state.gimbal + Math.PI/2) / (Math.PI/2 + 25*Math.PI/180) * 100).toFixed(0)+'%';
-  if(_hudCache._gimPct !== gimPct){ _hudCache._gimPct = gimPct; HUD.gimbalBar.style.width = gimPct; }
   var g = gates[state.nextGate];
   if(isExplore()){
     // No gates to navigate to: the panel names the map, and near the
