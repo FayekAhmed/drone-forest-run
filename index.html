@@ -476,14 +476,14 @@
       <button type="button" class="modeBtn courseBtn on" data-course="forest-01">🌲 Course 1 · Forest Run</button>
       <button type="button" class="modeBtn courseBtn" data-course="forest-02">🔁 Course 2 · Forest Circuit</button>
       <button type="button" class="modeBtn courseBtn" data-course="alps-explore">🏔️ Explore · Swiss Alps</button>
-      <button type="button" class="modeBtn courseBtn" data-course="forest-deep">🌲 Course 3 · Deep Forest</button>
-      <button type="button" class="modeBtn courseBtn" data-course="ice-lake">🧊 Course 4 · Ice Lake</button>
-      <button type="button" class="modeBtn courseBtn" data-course="lava-fields">🌋 Course 5 · Lava Fields</button>
-      <button type="button" class="modeBtn courseBtn" data-course="blossom-hill">🌸 Course 6 · Cherry Blossom</button>
-      <button type="button" class="modeBtn courseBtn" data-course="desert-dunes">🏜️ Course 7 · Desert Dunes</button>
-      <button type="button" class="modeBtn courseBtn" data-course="island-loop">🏝️ Course 8 · Island Loop</button>
-      <button type="button" class="modeBtn courseBtn" data-course="amazon-river">🌴 Course 9 · Amazon River</button>
-      <button type="button" class="modeBtn courseBtn" data-course="river-canyon">🏞️ Course 10 · River Canyon</button>
+      <button type="button" class="modeBtn courseBtn" data-course="forest-deep">🌲 Explore · Deep Forest</button>
+      <button type="button" class="modeBtn courseBtn" data-course="ice-lake">🧊 Explore · Ice</button>
+      <button type="button" class="modeBtn courseBtn" data-course="lava-fields">🌋 Explore · Lava</button>
+      <button type="button" class="modeBtn courseBtn" data-course="blossom-hill">🌸 Explore · Cherry Blossom</button>
+      <button type="button" class="modeBtn courseBtn" data-course="desert-dunes">🏜️ Explore · Desert</button>
+      <button type="button" class="modeBtn courseBtn" data-course="island-loop">🏝️ Explore · Island</button>
+      <button type="button" class="modeBtn courseBtn" data-course="amazon-river">🌴 Explore · Amazon</button>
+      <button type="button" class="modeBtn courseBtn" data-course="river-canyon">🏞️ Explore · Rivers</button>
     </div>
     <div id="flightRow">
       <span class="modeLbl">FLIGHT</span>
@@ -611,47 +611,53 @@ var COURSES = {
   // par is inert (never read: no finish can occur) and only keeps
   // parFor()/refreshClassPars() total over all map keys.
   'alps-explore': { name:'Swiss Alps', seed:20261220, count:0, par:30708, explore:true,
+    navLbl:'🏔️ SWISS ALPS',
+    flashSub:'The Matterhorn is ahead — Matterhorn country, all yours',
     playSub:'Free-fly the whole Alps — no gates, no clock. Just explore.' },
-  // Courses 3–10: procedural biome worlds (see BIOME-CORE below). Each
-  // is a parameter set over the shared seeded heightfield — terrain,
-  // palette, props and one signature feature per biome. Gate lists were
-  // placed against the same biomeRaw() the game samples, with the
-  // clearances measured off the real surface; pars use the Courses 1–2
-  // pilot model (3D gate-line length ÷ turn-adjusted cruise speed).
-  'forest-deep': { name:'Deep Forest', seed:20270103, count:10, par:36865, biome:'forest',
-    sect:'🌲 COURSE 3 · DEEP FOREST',
-    playSub:'Deeper, darker woods — tall pines and low valley fog.',
-    gatesList:[{x:-49, z:-560, clr:24}, {x:-138, z:-429, clr:24}, {x:-154, z:-298, clr:27}, {x:-47, z:-167, clr:25}, {x:48, z:-36, clr:21}, {x:130, z:95, clr:22}, {x:101, z:226, clr:23}, {x:56, z:357, clr:26}, {x:101, z:488, clr:29}, {x:59, z:619, clr:32}] },
-  'ice-lake': { name:'Ice Lake', seed:20270104, count:10, par:35616, biome:'ice',
-    sect:'🧊 COURSE 4 · ICE LAKE',
-    playSub:'Skim the frozen lake and thread the ice spikes.',
-    gatesList:[{x:-121, z:-560, clr:22}, {x:-115, z:-429, clr:21}, {x:-95, z:-298, clr:25}, {x:-23, z:-167, clr:28}, {x:92, z:-36, clr:30}, {x:164, z:95, clr:31}, {x:168, z:226, clr:31}, {x:43, z:357, clr:29}, {x:3, z:488, clr:34}, {x:-24, z:619, clr:39}] },
-  'lava-fields': { name:'Lava Fields', seed:20270105, count:10, par:63948, biome:'lava',
-    sect:'🌋 COURSE 5 · LAVA FIELDS',
-    playSub:'Loop the volcano — mind the lava pools below.',
-    gatesList:[{x:140, z:270, clr:26}, {x:417, z:201, clr:26}, {x:413, z:20, clr:25}, {x:519, z:-147, clr:31}, {x:331, z:-389, clr:29}, {x:104, z:-375, clr:26}, {x:-63, z:-432, clr:29}, {x:-160, z:-209, clr:32}, {x:-153, z:59, clr:28}, {x:-80, z:263, clr:31}] },
-  'blossom-hill': { name:'Cherry Blossom', seed:20270106, count:10, par:40548, biome:'blossom',
-    sect:'🌸 COURSE 6 · CHERRY BLOSSOM',
-    playSub:'Climb the blossom hillside, gate by gate.',
-    gatesList:[{x:-77, z:560, clr:24}, {x:84, z:436, clr:21}, {x:196, z:312, clr:23}, {x:211, z:188, clr:20}, {x:123, z:64, clr:20}, {x:17, z:-60, clr:20}, {x:-141, z:-184, clr:20}, {x:-224, z:-308, clr:20}, {x:-227, z:-432, clr:26}, {x:-92, z:-556, clr:25}] },
-  'desert-dunes': { name:'Desert Dunes', seed:20270107, count:10, par:32339, biome:'desert',
-    sect:'🏜️ COURSE 7 · DESERT DUNES',
-    playSub:'Ride the dune ridges under a hot sky.',
-    gatesList:[{x:34, z:-560, clr:22}, {x:58, z:-429, clr:28}, {x:54, z:-298, clr:24}, {x:71, z:-167, clr:24}, {x:101, z:-36, clr:18}, {x:85, z:95, clr:18}, {x:3, z:226, clr:18}, {x:-58, z:357, clr:18}, {x:-98, z:488, clr:21}, {x:-108, z:619, clr:25}] },
-  'island-loop': { name:'Island Loop', seed:20270108, count:10, par:75591, biome:'island',
-    sect:'🏝️ COURSE 8 · ISLAND LOOP',
-    playSub:'A full lap of the island — beach, palms and open water.',
-    gatesList:[{x:0, z:400, clr:24}, {x:316, z:321, clr:20}, {x:511, z:188, clr:20}, {x:423, z:-75, clr:20}, {x:200, z:-323, clr:22}, {x:-65, z:-541, clr:21}, {x:-210, z:-364, clr:28}, {x:-422, z:-182, clr:26}, {x:-357, z:169, clr:24}, {x:-237, z:371, clr:26}] },
-  'amazon-river': { name:'Amazon River', seed:20270109, count:10, par:35192, biome:'amazon',
-    sect:'🌴 COURSE 9 · AMAZON RIVER',
-    playSub:'Follow the river through deep jungle canopy.',
-    gatesList:[{x:-172, z:-560, clr:30}, {x:-92, z:-429, clr:32}, {x:28, z:-298, clr:32}, {x:166, z:-167, clr:31}, {x:199, z:-36, clr:36}, {x:161, z:95, clr:32}, {x:123, z:226, clr:30}, {x:94, z:357, clr:31}, {x:49, z:488, clr:26}, {x:-14, z:619, clr:26}] },
-  'river-canyon': { name:'River Canyon', seed:20270110, count:10, par:35802, biome:'rivers',
-    sect:'🏞️ COURSE 10 · RIVER CANYON',
-    playSub:'Low and fast down the canyon, over the river.',
-    gatesList:[{x:51, z:-560, clr:28}, {x:94, z:-429, clr:33}, {x:135, z:-298, clr:32}, {x:176, z:-167, clr:27}, {x:236, z:-36, clr:28}, {x:228, z:95, clr:27}, {x:83, z:226, clr:26}, {x:-57, z:357, clr:26}, {x:-122, z:488, clr:24}, {x:-144, z:619, clr:27}] }
+  // Explores · the eight biome worlds (Dec 1, 2026 redirect): these
+  // began as timed Courses 3–10, but Fayek asked for them as big
+  // free-fly EXPLORE maps instead — the timed versions (gate lists,
+  // pars, bests) were removed. Each entry rides a scaled-up variant
+  // of its biome parameter set (BIOMES['<name>X']: xs 5 stretches the
+  // world to 7,000 studs, vscale ×3 gives Alps-class relief) with a
+  // spawn overlook (spawnS/lookS, in biome sample coords) facing the
+  // biome's signature view. Like the Alps: no gates, no timer, no
+  // settlement — settleRun() is unreachable, par stays inert, and the
+  // save stores no bests for these keys.
+  'forest-deep': { name:'Deep Forest', seed:20270103, count:0, par:30708, biome:'forestX', explore:true,
+    navLbl:'🌲 DEEP FOREST', flashSub:'Deep pines and low fog — the valley is all yours',
+    playSub:'Free-fly the deep forest — tall pines, low fog, no clock.',
+    spawnS:{x:-92, z:-520}, lookS:{x:105, z:100} },
+  'ice-lake': { name:'Ice', seed:20270104, count:0, par:30708, biome:'iceX', explore:true,
+    navLbl:'🧊 ICE', flashSub:'Frozen water and ice spikes — all yours',
+    playSub:'Free-fly the ice — a frozen lake under a pale sky, no clock.',
+    spawnS:{x:60, z:300}, lookS:{x:60, z:-40} },
+  'lava-fields': { name:'Lava', seed:20270105, count:0, par:30708, biome:'lavaX', explore:true,
+    navLbl:'🌋 LAVA', flashSub:'The volcano is ahead — mind the pools below',
+    playSub:'Free-fly the lava fields — a volcano and glowing pools, no clock.',
+    spawnS:{x:-380, z:380}, lookS:{x:140, z:-80} },
+  'blossom-hill': { name:'Cherry Blossom', seed:20270106, count:0, par:30708, biome:'blossomX', explore:true,
+    navLbl:'🌸 CHERRY BLOSSOM', flashSub:'Pink canopy up the hill — all yours',
+    playSub:'Free-fly the blossom hills — pink canopy and petal drifts, no clock.',
+    spawnS:{x:-40, z:520}, lookS:{x:60, z:-350} },
+  'desert-dunes': { name:'Desert', seed:20270107, count:0, par:30708, biome:'desertX', explore:true,
+    navLbl:'🏜️ DESERT', flashSub:'A dune sea under a hot sky — all yours',
+    playSub:'Free-fly the desert — a sea of dunes and cacti, no clock.',
+    spawnS:{x:30, z:-300}, lookS:{x:120, z:300} },
+  'island-loop': { name:'Island', seed:20270108, count:0, par:30708, biome:'islandX', explore:true,
+    navLbl:'🏝️ ISLAND', flashSub:'Beach below, the peak ahead — all yours',
+    playSub:'Free-fly the island — beach, palms and open water, no clock.',
+    spawnS:{x:0, z:485}, lookS:{x:0, z:0} },
+  'amazon-river': { name:'Amazon', seed:20270109, count:0, par:30708, biome:'amazonX', explore:true,
+    navLbl:'🌴 AMAZON', flashSub:'The river winds ahead through the jungle',
+    playSub:'Free-fly the Amazon — follow the river through deep jungle, no clock.',
+    spawnS:{x:-154, z:-520}, lookS:{x:107, z:200} },
+  'river-canyon': { name:'Rivers', seed:20270110, count:0, par:30708, biome:'riversX', explore:true,
+    navLbl:'🏞️ RIVERS', flashSub:'The canyon runs ahead — follow the water',
+    playSub:'Free-fly the river canyon — long water between the walls, no clock.',
+    spawnS:{x:77, z:-520}, lookS:{x:18, z:300} }
 };
-function isExplore(){ return currentCourseKey === 'alps-explore'; }
+function isExplore(){ var c = COURSES[currentCourseKey]; return !!(c && c.explore); }
 var COURSE = COURSES['forest-01'];
 var currentCourseKey = 'forest-01';
 
@@ -720,6 +726,14 @@ var EXPLORE_VILLAGE    = alpsGridToWorld(350, 133);  // Zermatt itself, ≈1,654
 var EXPLORE_LAKE       = alpsGridToWorld(124, 98);   // Rhone valley floor, ≈618 m
 var EXPLORE_YAW = Math.atan2(EXPLORE_MATTERHORN.x - EXPLORE_SPAWN.x,
                              EXPLORE_MATTERHORN.z - EXPLORE_SPAWN.z); // spawn faces the Matterhorn (SW)
+// Biome Explore worlds match the Alps footprint: 7,000 x 7,000 studs.
+var BIOME_WORLD = 7000;
+// The active Explore spawn: an overlook point + the yaw that faces
+// the map's signature view. buildWorld() sets it per map — the Alps
+// values here, or the biome overlook (spawnS/lookS x the biome's xs).
+var activeSpawn = { x: EXPLORE_SPAWN.x, z: EXPLORE_SPAWN.z, yaw: EXPLORE_YAW };
+var exploreFogFar = 3800; // frame() eases scene.fog.far toward this on Explore maps
+var biomeMinY = null;     // lowest vertex Y of the active biome mesh (apron placement)
 // Lake bed clamp (Explore-only): cells under the lake disc are pulled
 // to 620 m — just below the 624 m water plane — so no terrain pokes
 // through the water at the shoreline.
@@ -853,8 +867,33 @@ var BIOMES = {
              trunk:[0.48,0.33,0.16], rocks: 130, rockColor: 0x7a6a52, treeMinE: 1115, treeMaxE: null, slopeMax: 0.95 },
     feature: 'none', featureCount: 0 }
 };
+// Explore variants (Dec 1, 2026): the same parameter sets scaled up
+// into 7,000-stud free-fly worlds. xs stretches the sample space x5
+// (biomeRaw divides world coords by it, so mesh, collision and
+// scatter all agree), vscale x3 gives Alps-class relief, and the prop
+// budgets grow into the Alps Explore family (<= ~3,000 trees). Built
+// by cloning, so the course parameter sets above stay the single
+// source for palette, environment and terrain shape.
+function biomeExploreVariant(b, trees, rocks, featureCount){
+  var B = JSON.parse(JSON.stringify(b));
+  B.xs = 5;
+  B.vscale = Math.round(b.vscale * 3 * 100) / 100;
+  B.props.trees = trees;
+  B.props.rocks = rocks;
+  if(featureCount != null) B.featureCount = featureCount;
+  return B;
+}
+BIOMES.forestX  = biomeExploreVariant(BIOMES.forest, 2400, 300, null);
+BIOMES.iceX     = biomeExploreVariant(BIOMES.ice, 700, 200, 260);
+BIOMES.lavaX    = biomeExploreVariant(BIOMES.lava, 150, 500, null);
+BIOMES.blossomX = biomeExploreVariant(BIOMES.blossom, 2000, 150, 900);
+BIOMES.desertX  = biomeExploreVariant(BIOMES.desert, 120, 260, 320);
+BIOMES.islandX  = biomeExploreVariant(BIOMES.island, 1500, 200, null);
+BIOMES.amazonX  = biomeExploreVariant(BIOMES.amazon, 3000, 200, null);
+BIOMES.riversX  = biomeExploreVariant(BIOMES.rivers, 1300, 350, null);
 function biomeRaw(x, z){
   var B = BIOME; if(!B) return 1000;
+  if(B.xs){ x /= B.xs; z /= B.xs; } // Explore worlds sample the same shapes, stretched
   var s = B.seed;
   switch(B.shape){
     case 'forest': {
@@ -1093,7 +1132,22 @@ function scatterBiome(){
   trees = []; rocks = []; houses = []; featurePts = [];
   var P = BIOME.props;
   rng = mulberry32(COURSE.seed * 7 + 13);
-  var half = (TUNE.World / 2) - 10;
+  var half = ((COURSE.explore ? BIOME_WORLD : TUNE.World) / 2) - 10;
+  // Spacing via a hash grid (the Alps scatter's approach): at Explore
+  // budgets (~3,000 trees over 7,000 studs) the O(n) scan per
+  // candidate would crawl. Only Explore maps use this scatter now.
+  var treeHash = {}, HCELLB = Math.max(8, P.spacing);
+  function nearBiomeTree(x, z){
+    var cx = Math.floor(x / HCELLB), cz = Math.floor(z / HCELLB);
+    for(var a = cx - 1; a <= cx + 1; a++) for(var b = cz - 1; b <= cz + 1; b++){
+      var cell = treeHash[a + ':' + b];
+      if(cell) for(var i = 0; i < cell.length; i++){
+        var t = trees[cell[i]], dx = t.x - x, dz = t.z - z;
+        if(dx * dx + dz * dz < P.spacing * P.spacing) return true;
+      }
+    }
+    return false;
+  }
   var spawn = coursePts[0];
   function clearOfCourse(x, z){
     if(Math.sqrt((x - spawn.x) * (x - spawn.x) + (z - spawn.z) * (z - spawn.z)) < TUNE.PadClear) return false;
@@ -1111,10 +1165,11 @@ function scatterBiome(){
     if(BIOME.waterY != null && e < BIOME.waterY + 8) continue;
     if(BIOME.lavaY != null && e < BIOME.lavaY + 10) continue;
     if(slopeAt(x, z) > P.slopeMax) continue;
-    var ok = true;
-    for(var i = 0; i < trees.length; i++){ var dx = trees[i].x - x, dz = trees[i].z - z; if(dx * dx + dz * dz < P.spacing * P.spacing){ ok = false; break; } }
-    if(!ok) continue;
+    if(nearBiomeTree(x, z)) continue;
+    var tiB = trees.length;
     trees.push({x: x, z: z, y: terrainH(x, z), h: rr(P.treeH[0], P.treeH[1]), r: rr(P.treeR[0], P.treeR[1]), tint: rng()});
+    var hkB = Math.floor(x / HCELLB) + ':' + Math.floor(z / HCELLB);
+    (treeHash[hkB] || (treeHash[hkB] = [])).push(tiB);
   }
   tries = 0;
   while(rocks.length < P.rocks && tries < 60000){
@@ -1131,8 +1186,11 @@ function scatterBiome(){
       var x3 = rr(-half, half), z3 = rr(-half, half);
       if(!clearOfCourse(x3, z3)) continue;
       var e3 = biomeRaw(x3, z3);
-      if(BIOME.waterY != null && e3 < BIOME.waterY + 4) continue;
-      featurePts.push({x: x3, z: z3, y: terrainH(x3, z3), s: rr(0.7, 1.5), rot: rng() * Math.PI * 2});
+      // Ice spikes also rise out of the frozen lake itself (their
+      // bases sit on the lake bed, tips through the ice plane).
+      var wMin = (BIOME.feature === 'spikes' && BIOME.waterY != null) ? BIOME.waterY - 14 : (BIOME.waterY != null ? BIOME.waterY + 4 : null);
+      if(wMin != null && e3 < wMin) continue;
+      featurePts.push({x: x3, z: z3, y: terrainH(x3, z3), s: rr(0.7, 1.5) * (COURSE.explore ? 2.2 : 1), rot: rng() * Math.PI * 2});
     }
   } else if(BIOME.feature === 'petals'){
     // Fallen petals gather under the blossom canopy.
@@ -1141,7 +1199,7 @@ function scatterBiome(){
       tries++;
       var t = trees[Math.floor(rng() * trees.length)];
       var px = t.x + rr(-1, 1) * t.r * 1.7, pz = t.z + rr(-1, 1) * t.r * 1.7;
-      featurePts.push({x: px, z: pz, y: terrainH(px, pz), s: rr(0.8, 1.8), rot: rng() * Math.PI * 2});
+      featurePts.push({x: px, z: pz, y: terrainH(px, pz), s: rr(0.8, 1.8) * (COURSE.explore ? 1.8 : 1), rot: rng() * Math.PI * 2});
     }
   }
 }
@@ -1305,10 +1363,11 @@ function buildTerrain(){
   var alps = (terrainKind === 'alps');
   var biome = (terrainKind === 'biome');
   var SEG = alps ? ALPS_N - 1 : TER_N - 1;
-  var size = alps ? ALPS_WORLD : TUNE.World;
+  var size = alps ? ALPS_WORLD : ((biome && COURSE.explore) ? BIOME_WORLD : TUNE.World);
   // colour bands adapted to each map's height range
   var B_MEADOW = alps ? 1050 : 980, B_PINE = alps ? 2150 : 2000,
       B_PASTURE = alps ? 2650 : 2500, B_SNOW = alps ? 3050 : 2750;
+  biomeMinY = null;
   var geo = new THREE.PlaneGeometry(size, size, SEG, SEG);
   geo.rotateX(-Math.PI/2);
   var pos = geo.attributes.position;
@@ -1317,7 +1376,9 @@ function buildTerrain(){
     var x = pos.getX(i), z = pos.getZ(i);
     var e = alps ? alpsElevAt(x, z) : (biome ? biomeRaw(x, z) : terrainElev(x, z));
     elevs[i] = e;
-    pos.setY(i, alps ? alpsY(e) : (biome ? biomeY(e) : elevToY(e)));
+    var yy = alps ? alpsY(e) : (biome ? biomeY(e) : elevToY(e));
+    if(biome && (biomeMinY === null || yy < biomeMinY)) biomeMinY = yy;
+    pos.setY(i, yy);
   }
   geo.computeVertexNormals();
   var nrm = geo.attributes.normal;
@@ -1490,14 +1551,14 @@ function buildFeatureMeshes(){
   if(!BIOME) return;
   featureGroup = new THREE.Group();
   if(BIOME.waterY != null){
-    var w = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500),
+    var w = new THREE.Mesh(new THREE.PlaneGeometry(COURSE.explore ? 7600 : 1500, COURSE.explore ? 7600 : 1500),
       new THREE.MeshLambertMaterial({color: BIOME.waterColor, transparent: true, opacity: BIOME.waterOpacity}));
     w.rotation.x = -Math.PI / 2;
     w.position.y = biomeY(BIOME.waterY);
     featureGroup.add(w);
   }
   if(BIOME.lavaY != null){
-    var lv = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500),
+    var lv = new THREE.Mesh(new THREE.PlaneGeometry(COURSE.explore ? 7600 : 1500, COURSE.explore ? 7600 : 1500),
       new THREE.MeshBasicMaterial({color: 0xff6a22}));
     lv.rotation.x = -Math.PI / 2;
     lv.position.y = biomeY(BIOME.lavaY);
@@ -1691,14 +1752,28 @@ var _treeCand = [], _rockCand = [], _houseCand = [];
 var builtTerrainKind = null;
 function buildWorld(){
   BIOME = COURSE.biome ? BIOMES[COURSE.biome] : null;
-  terrainKind = COURSE.explore ? 'alps' : (BIOME ? 'biome' : 'lauterbrunnen');
+  terrainKind = BIOME ? 'biome' : (COURSE.explore ? 'alps' : 'lauterbrunnen');
   // Biome worlds each carry their own surface: the terrain mesh is
   // rebuilt whenever the kind OR the biome course changes.
   var tKey = terrainKind + ':' + (BIOME ? currentCourseKey : '');
   if(builtTerrainKind !== tKey){ buildTerrain(); builtTerrainKind = tKey; }
   if(COURSE.explore){
-    gates = []; coursePts = [EXPLORE_SPAWN]; // no checkpoints exist in Explore
-    scatterExplore();
+    gates = []; // no checkpoints exist in Explore
+    if(BIOME){
+      // Biome Explore: the spawn overlook comes from the course def
+      // (sample coords x the biome's xs); scatter fills the big world.
+      var xsB = BIOME.xs || 1;
+      var spw = { x: COURSE.spawnS.x * xsB, z: COURSE.spawnS.z * xsB };
+      coursePts = [spw];
+      activeSpawn = { x: spw.x, z: spw.z,
+        yaw: Math.atan2(COURSE.lookS.x - COURSE.spawnS.x, COURSE.lookS.z - COURSE.spawnS.z) };
+      houses = [];
+      scatterBiome();
+    } else {
+      coursePts = [EXPLORE_SPAWN];
+      activeSpawn = { x: EXPLORE_SPAWN.x, z: EXPLORE_SPAWN.z, yaw: EXPLORE_YAW };
+      scatterExplore();
+    }
   } else {
     genCourse(COURSE);
     houses = []; // village meshes belong to Explore only
@@ -1707,11 +1782,12 @@ function buildWorld(){
   buildColGrid();
   buildForestMeshes();
   buildVillageMeshes();
-  buildLakeMesh(!!COURSE.explore);
+  buildLakeMesh(!!COURSE.explore && !BIOME); // the Zermatt lake belongs to the Alps only
   buildFeatureMeshes();
   buildCheckpointMeshes();
   if(COURSE.explore){
     pad.visible = false;
+    exploreFogFar = 3800;
     scene.fog.near = 700; scene.fog.far = 3800;
     camera.far = 12000; camera.updateProjectionMatrix();
     outerGround.position.y = -100; outerGround.scale.set(3.4, 3.4, 1);
@@ -1730,7 +1806,19 @@ function buildWorld(){
   // shipped defaults back, exactly as before.
   applyEnv(BIOME ? BIOME.env : null);
   if(BIOME){
-    scene.fog.near = BIOME.env.fogNear; scene.fog.far = BIOME.env.fogFar;
+    if(COURSE.explore){
+      // Big world: stretch the biome's own fog with it (x3) so the
+      // map still reads at 7,000-stud scale; frame() eases the far
+      // plane toward exploreFogFar from here.
+      scene.fog.near = BIOME.env.fogNear * 3;
+      exploreFogFar = Math.min(3900, BIOME.env.fogFar * 3);
+      scene.fog.far = exploreFogFar;
+      // The apron must also clear the lowest terrain, or its disc
+      // would slice through the deep valleys of the scaled relief.
+      if(biomeMinY !== null) outerGround.position.y = Math.min(outerGround.position.y, biomeMinY - 25);
+    } else {
+      scene.fog.near = BIOME.env.fogNear; scene.fog.far = BIOME.env.fogFar;
+    }
     // The horizon apron must sit below the biome's water/lava line,
     // or its disc would pave over the pools and river channels.
     var lineY = null;
@@ -2173,14 +2261,14 @@ function loadBest(){
 function respawn(resetRun){
   if(isExplore()){
     // Explore: back to the spawn overlook, hovering 40 studs above the
-    // terrain, facing the Matterhorn. A crash respawn (resetRun false)
+    // terrain, facing the map's signature view. A crash respawn (resetRun false)
     // keeps the session distance; RST (resetRun true) zeroes it.
     // Acro spawns ON THE GROUND like a real quad (terrain + 1.7, the
     // ground-rest height collide() uses), throttle 0 — throttle up to
     // take off. Arcade keeps its airborne hover spawn exactly.
-    state.pos.set(EXPLORE_SPAWN.x, terrainH(EXPLORE_SPAWN.x, EXPLORE_SPAWN.z) + (flightStyle === 'acro' ? 1.7 : 40), EXPLORE_SPAWN.z);
+    state.pos.set(activeSpawn.x, terrainH(activeSpawn.x, activeSpawn.z) + (flightStyle === 'acro' ? 1.7 : 40), activeSpawn.z);
     state.vel.set(0,0,0);
-    state.yaw = EXPLORE_YAW;
+    state.yaw = activeSpawn.yaw;
     state.pitch = 0; state.roll = 0;
     dive.active = false; dive.pitch = 0; dive.hold = 0;
     acroReset(0);
@@ -2530,7 +2618,7 @@ function flashBanner(txt, sub, long){
 // RST / reset banner — the pad wording on the race maps, the overlook
 // wording in Explore.
 function resetFlash(){
-  if(isExplore()) flashBanner('↺ Back to the overlook','The Matterhorn is ahead — Matterhorn country, all yours');
+  if(isExplore()) flashBanner('↺ Back to the overlook', COURSE.flashSub || 'Back at the overlook — free-fly country, all yours');
   else flashBanner('↺ Back to the pad','Run reset — Gate 1 is lit');
 }
 
@@ -3127,7 +3215,7 @@ function frame(){
     // world edge it becomes the soft-boundary prompt while the fog
     // thickens (far plane lerps in from 3800 to 1500 studs).
     var edgeD = (ALPS_WORLD/2) - Math.max(Math.abs(state.pos.x), Math.abs(state.pos.z));
-    var fogTgt = edgeD < 200 ? 1500 : 3800;
+    var fogTgt = edgeD < 200 ? Math.min(1500, exploreFogFar) : exploreFogFar;
     scene.fog.far += (fogTgt - scene.fog.far) * Math.min(1, fdt * 2);
     if(edgeD < 200){
       hudSet('navLbl', '↩ TURN BACK');
@@ -3136,7 +3224,7 @@ function frame(){
       var arrowE = 'rotate('+((relE*180/Math.PI).toFixed(1))+'deg)';
       if(_hudCache._arrow !== arrowE){ _hudCache._arrow = arrowE; HUD.navArrow.style.transform = arrowE; }
     } else {
-      hudSet('navLbl', '🏔️ SWISS ALPS');
+      hudSet('navLbl', COURSE.navLbl || '🏔️ SWISS ALPS');
       hudSet('navDist', '—');
       if(_hudCache._arrow !== 'none'){ _hudCache._arrow = 'none'; HUD.navArrow.style.transform = ''; }
     }
