@@ -555,7 +555,13 @@ function rr(a,b){ return a + rng()*(b-a); }
 // ---------- Tune (from the client flight script) ----------
 var TUNE = {
   MaxTilt: 38*Math.PI/180,     // rad
-  DragK: 2.0,                  // linear drag -> terminal ~76 st/s at full tilt
+  DragK: 1.7,                  // linear drag (with DragQ -> terminal ~73 st/s at full tilt)
+  DragQ: 0.0055,               // QUADRATIC air drag (v^2): top speed is earned, coasting bleeds speed
+  DragY: 1.25,                 // vertical linear drag (was a literal 1.5 in both physics branches)
+  DragQY: 0.0060,              // vertical quadratic drag — a touch stronger (flat body)
+  AngDamp: 22,                 // acro angular chase rate /s: rates ease in and bleed off on centre
+  GeRange: 3.5,                // ground-effect cushion range above the ground (studs)
+  GeAccel: 26,                 // ground-effect max cushion accel (studs/s^2, descent only)
   Gravity: 196.2,              // studs/s^2 (Roblox gravity)
   MaxThrustMult: 2.4,          // shared budget clamp: tilt + climb saturates
   ClimbMult: 1.15,             // climb input thrust, in hover-thrust units
@@ -569,7 +575,8 @@ var TUNE = {
   DivePitchMax: 0.95,          // rad of extra nose-over pitch at full dive (~54 deg)
   DivePitchRate: 3.8,          // rad/s pitch-over speed on dive entry
   DiveRecoverRate: 3.2,        // rad/s dive pitch slew back to 0 on exit
-  DiveDragY: 1.1,              // vertical drag coefficient at full dive pitch (terminal sink ~178 st/s)
+  DiveDragY: 0.55,             // vertical LINEAR drag at full dive pitch (with DiveDragQY: terminal sink ~173 st/s)
+  DiveDragQY: 0.0034,          // vertical QUADRATIC drag at full dive pitch
   DiveVelYMin: -190,           // vertical velocity floor while diving (replaces -46)
   CrashSpeed: 27,              // studs/s
   World: 1400, TreeCount: 650, RockCount: 110, GateCount: 10,
@@ -1913,7 +1920,7 @@ var flightStyle = 'arcade';
 var ACRO_HOVER = 0.52;                 // throttle fraction that hovers (Tmax = Gravity / 0.52 ≈ 1.92× hover)
 var ACRO_RATE = Math.PI * 2;           // pitch/roll max rate: 360°/s
 var ACRO_YAW_RATE = Math.PI * 4 / 3;   // yaw max rate: 240°/s
-var acro = { q: new THREE.Quaternion(), throttle: 0 };
+var acro = { q: new THREE.Quaternion(), throttle: 0, wx: 0, wy: 0, wz: 0 };
 var _ace = new THREE.Euler(0, 0, 0, 'YXZ');
 var _dq = new THREE.Quaternion();
 var _fwdA = new THREE.Vector3(), _upA = new THREE.Vector3();
@@ -1921,6 +1928,7 @@ var _qCam = new THREE.Quaternion();
 var _qY180 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 function acroReset(throttle){
   acro.throttle = (typeof throttle === 'number') ? throttle : 0;
+  acro.wx = 0; acro.wy = 0; acro.wz = 0;
   _ace.set(0, state.yaw, 0);
   acro.q.setFromEuler(_ace); // level attitude, facing wherever state.yaw faces
 }
@@ -2697,14 +2705,34 @@ function checkCheckpoint(){
 }
 
 // ---------- Collisions: ≥27 st/s = crash, slow brushes forgiven ----------
+// EXPLORE EXCEPTION (Fayek, Dec 1 2026 — "crashes shouldnt count in
+// explore", "no dmg"): in every Explore map, ALL contact is soft and
+// consequence-free — no crash, no damage, no counter, no respawn
+// teleport. The drone is pushed out of penetration, only the velocity
+// going INTO the surface is killed, and it slides along the surface
+// while the pilot keeps flying from that spot. Courses keep the crash
+// rules below exactly as they were. Manual RESET is untouched: it
+// still returns to the spawn overlook, by the pilot's own choice.
 var hitCooldown = 0;
 function collide(dt){
   hitCooldown = Math.max(0, hitCooldown - dt);
   var p = state.pos;
+  var soft = isExplore();
   // Impact is judged on the PRE-response velocity, captured before any
   // brush response modifies it — same order as the game's crash check.
   var speed = state.vel.length(), entryVy = state.vel.y;
   function impact(nx, nz, pen){
+    if(soft){
+      // Soft slide: push out of penetration, kill only the inward
+      // normal velocity component, keep the tangential slide. Runs
+      // every frame (no cooldown) so resting/sliding contact is
+      // stable and jitter-free, and returns false so the remaining
+      // colliders (including the ground) still get their say.
+      p.x += nx*pen; p.z += nz*pen;
+      var svn = state.vel.x*nx + state.vel.z*nz;
+      if(svn < 0){ state.vel.x -= svn*nx; state.vel.z -= svn*nz; }
+      return false;
+    }
     if(speed >= TUNE.CrashSpeed){ doCrash(); return true; }
     if(hitCooldown<=0){
       p.x += nx*pen; p.z += nz*pen;
@@ -2754,10 +2782,14 @@ function collide(dt){
       }
     }
   }
-  // ground (pre-response vertical velocity decides the crash)
+  // ground (pre-response vertical velocity decides the crash).
+  // In Explore the clamp below IS the whole response — the drone
+  // settles onto the surface and keeps its horizontal slide, at any
+  // entry speed: the heightfield check is positional, so a full-speed
+  // dive cannot tunnel through it, it just gets parked on the surface.
   var groundY = terrainH(p.x, p.z) + 1.7;
   if(p.y <= groundY){
-    if(entryVy <= -TUNE.CrashSpeed){ doCrash(); return; }
+    if(!soft && entryVy <= -TUNE.CrashSpeed){ doCrash(); return; }
     p.y = groundY; if(state.vel.y < 0) state.vel.y = 0;
   }
   if(isExplore()){
@@ -2815,11 +2847,10 @@ function doCrash(){
   var impact = Math.round(state.vel.length());
   if(SAVE && SAVE.settings.shake) crashShake = 1;
   if(isExplore()){
-    // Explore crash: straight back to the spawn overlook. No clock,
-    // no penalty, no run state, nothing settles — the session
-    // distance keeps counting.
-    respawn(false);
-    flashBanner('💥 CRASHED','Back at the overlook — no penalties out here');
+    // Explore has NO crashes (Fayek, Dec 1 2026): collide() resolves
+    // every Explore contact softly and never calls this. Kept as a
+    // no-op safety net so no future caller can crash-teleport a pilot
+    // out of an Explore map.
     return;
   }
   // TIMED mode (§8): a crash ends the run with no settlement.
@@ -2885,16 +2916,24 @@ function chase(cur, tgt, dt){
 // manual and STICKY: the left stick sets it while held (fully down 0,
 // centre ≈ 0.5, fully up 1) and it holds on release; on keys, R/F
 // ratchet it at ~55%/s and it likewise stays (R/F do NOT drive the
-// gimbal in acro). Drag reuses the arcade feel (DragK horizontal,
-// 1.5 vertical) but with NO class multipliers — acro is class-neutral.
+// gimbal in acro). Drag reuses the arcade drag family (linear +
+// quadratic, DragY vertical) but with NO class multipliers — acro is
+// class-neutral. Rotation rates themselves carry angular drag: they
+// chase the stick (AngDamp) instead of snapping to it.
 function acroPhysics(dt, inPitch, inRoll, inYaw){
   function expo(x){ return x * (0.7 + 0.3 * x * x); }
   if(stickActive.L) acro.throttle = Math.max(0, Math.min(1, (1 - touch.ly) / 2));
   if(keys['KeyR']) acro.throttle = Math.min(1, acro.throttle + 0.55 * dt);
   if(keys['KeyF']) acro.throttle = Math.max(0, acro.throttle - 0.55 * dt);
-  _ace.set(expo(inPitch) * ACRO_RATE * dt,
-           expo(inYaw) * ACRO_YAW_RATE * dt,
-           expo(inRoll) * ACRO_RATE * dt);
+  // ANGULAR DRAG: the actual rates chase the commanded rates with a
+  // first-order lag (AngDamp /s) instead of snapping to them, so a
+  // flick eases in and the spin bleeds off when the stick centres
+  // instead of stopping dead — air and inertia, in miniature.
+  var aF = 1 - Math.exp(-TUNE.AngDamp * dt);
+  acro.wx += (expo(inPitch) * ACRO_RATE - acro.wx) * aF;
+  acro.wy += (expo(inYaw) * ACRO_YAW_RATE - acro.wy) * aF;
+  acro.wz += (expo(inRoll) * ACRO_RATE - acro.wz) * aF;
+  _ace.set(acro.wx * dt, acro.wy * dt, acro.wz * dt);
   _dq.setFromEuler(_ace);
   acro.q.multiply(_dq); // body-frame composition
   acro.q.normalize();
@@ -2905,9 +2944,12 @@ function acroPhysics(dt, inPitch, inRoll, inYaw){
   var Tmax = TUNE.Gravity / ACRO_HOVER;
   _upA.set(0, 1, 0).applyQuaternion(acro.q); // thrust direction: body up ONLY
   var thrust = acro.throttle * Tmax;
-  state.vel.x += (_upA.x * thrust - TUNE.DragK * state.vel.x) * dt;
-  state.vel.y += (_upA.y * thrust - TUNE.Gravity - 1.5 * state.vel.y) * dt;
-  state.vel.z += (_upA.z * thrust - TUNE.DragK * state.vel.z) * dt;
+  // Same drag family as arcade (linear + quadratic v^2 air drag),
+  // class-neutral: acro feel is the pilot's, not the drone class's.
+  var _ax = state.vel.x, _ay = state.vel.y, _az = state.vel.z;
+  state.vel.x += (_upA.x * thrust - TUNE.DragK * _ax - TUNE.DragQ * _ax * Math.abs(_ax)) * dt;
+  state.vel.y += (_upA.y * thrust - TUNE.Gravity - TUNE.DragY * _ay - TUNE.DragQY * _ay * Math.abs(_ay)) * dt;
+  state.vel.z += (_upA.z * thrust - TUNE.DragK * _az - TUNE.DragQ * _az * Math.abs(_az)) * dt;
   if(state.vel.y > 64) state.vel.y = 64;
   if(state.vel.y < -190) state.vel.y = -190;
   var hs = Math.sqrt(state.vel.x * state.vel.x + state.vel.z * state.vel.z);
@@ -3031,20 +3073,27 @@ function tick(dt){
   _e.set(state.pitch + flip.pitch + dive.pitch, state.yaw, effRoll); _q.setFromEuler(_e);
   _up.set(0,1,0).applyQuaternion(_q); // thrust direction
 
-  // 6 — DRAG: linear DragK on horizontal axes (sets the ~76 st/s terminal)
-  // v3 drone class: DragK ÷ speedMul (terminal speed scales by speedMul),
-  // vertical drag coefficient (the 1.5 term) × dragMul.
+  // 6 — DRAG: linear + QUADRATIC (v^2) air drag on every axis. The
+  // quadratic term is what real air does: it barely matters at cruise,
+  // bites harder the faster you go, so top speed is finite and earned
+  // and a cut throttle bleeds speed instead of gliding forever.
+  // v3 drone class: linear DragK ÷ speedMul and DragQ ÷ speedMul^2
+  // (terminal speed still scales by speedMul); vertical linear ×
+  // dragMul and vertical quadratic × dragMul^2.
   var clsDrag = curClass();
   var dragK = TUNE.DragK / clsDrag.speed;
-  // Vertical drag blends toward the dive coefficient as dive pitch
-  // builds: at full dive the sink terminal is Gravity/DiveDragY
-  // (~178 st/s) instead of the level-flight value. Horizontal drag
-  // is untouched, and thrust above kept using the NORMAL tilt only.
+  var dragQ = TUNE.DragQ / (clsDrag.speed * clsDrag.speed);
+  // Vertical drag blends toward the dive coefficients as dive pitch
+  // builds: at full dive the sink terminal is ~173 st/s (was ~178)
+  // instead of the level-flight value. Horizontal drag is untouched,
+  // and thrust above kept using the NORMAL tilt only.
   var diveW = Math.max(0, Math.min(1, dive.pitch / TUNE.DivePitchMax));
-  var dragY = (1 - diveW) * (1.5 * clsDrag.drag) + diveW * TUNE.DiveDragY;
-  var ax = _up.x*thrust - dragK*state.vel.x;
-  var ay = _up.y*thrust - TUNE.Gravity - dragY*state.vel.y;
-  var az = _up.z*thrust - dragK*state.vel.z;
+  var dragY = (1 - diveW) * (TUNE.DragY * clsDrag.drag) + diveW * TUNE.DiveDragY;
+  var dragQY = (1 - diveW) * (TUNE.DragQY * clsDrag.drag * clsDrag.drag) + diveW * TUNE.DiveDragQY;
+  var _vx = state.vel.x, _vy = state.vel.y, _vz = state.vel.z;
+  var ax = _up.x*thrust - dragK*_vx - dragQ*_vx*Math.abs(_vx);
+  var ay = _up.y*thrust - TUNE.Gravity - dragY*_vy - dragQY*_vy*Math.abs(_vy);
+  var az = _up.z*thrust - dragK*_vz - dragQ*_vz*Math.abs(_vz);
   // Mid-flip the thrust vector sweeps through straight-down; feed a
   // world-up compensation proportional to how far the thrust axis has
   // tipped away from up, so the flip costs only a few units of altitude.
@@ -3060,6 +3109,16 @@ function tick(dt){
   if(hs > 96){ state.vel.x *= 96/hs; state.vel.z *= 96/hs; hs = 96; }
   lastHs = hs;
   } // — end of the arcade branch
+  // GROUND EFFECT (both modes): a real quad floats on its own
+  // downwash cushion near the ground. Modelled as a descent-only
+  // cushion inside the last GeRange studs: it softens a settling
+  // descent, but it can never lift a parked drone (vertical speed is
+  // ~0 at rest, so the term is ~0 there) and it does not touch the
+  // crash check, which still reads entry velocity inside collide().
+  var geAgl = state.pos.y - (terrainH(state.pos.x, state.pos.z) + 1.7);
+  if(geAgl > 0 && geAgl < TUNE.GeRange && state.vel.y < 0){
+    state.vel.y += TUNE.GeAccel * (1 - geAgl / TUNE.GeRange) * Math.min(1, -state.vel.y / 12) * dt;
+  }
   prevPos.copy(state.pos);
   state.pos.addScaledVector(state.vel, dt);
 
