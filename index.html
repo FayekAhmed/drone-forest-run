@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta name="theme-color" content="#0e0f12" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>Drone Forest Run — Roblox Preview</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -278,6 +284,10 @@
   .flightBtn { flex:1; min-height:28px; font-size:12px; padding:2px 10px; }
   #acroFine { font-size:11px; color:#767e89; margin:6px 0 0; line-height:1.45; }
   .courseBtn { flex:1; }
+  /* With 11 maps the MAP row scrolls sideways; buttons keep their
+     natural width and the active one stays highlighted. */
+  #courseRow { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; padding-bottom:4px; scrollbar-width:thin; }
+  #courseRow .courseBtn { flex:0 0 auto; white-space:nowrap; }
   #modeRow .modeLbl { font-size:12px; font-weight:800; color:#8f97a3; letter-spacing:.05em; margin-right:2px; }
   .modeBtn {
     min-height:34px; padding:4px 14px; border-radius:8px; border:1px solid rgba(255,255,255,.14); cursor:pointer;
@@ -466,6 +476,14 @@
       <button type="button" class="modeBtn courseBtn on" data-course="forest-01">🌲 Course 1 · Forest Run</button>
       <button type="button" class="modeBtn courseBtn" data-course="forest-02">🔁 Course 2 · Forest Circuit</button>
       <button type="button" class="modeBtn courseBtn" data-course="alps-explore">🏔️ Explore · Swiss Alps</button>
+      <button type="button" class="modeBtn courseBtn" data-course="forest-deep">🌲 Course 3 · Deep Forest</button>
+      <button type="button" class="modeBtn courseBtn" data-course="ice-lake">🧊 Course 4 · Ice Lake</button>
+      <button type="button" class="modeBtn courseBtn" data-course="lava-fields">🌋 Course 5 · Lava Fields</button>
+      <button type="button" class="modeBtn courseBtn" data-course="blossom-hill">🌸 Course 6 · Cherry Blossom</button>
+      <button type="button" class="modeBtn courseBtn" data-course="desert-dunes">🏜️ Course 7 · Desert Dunes</button>
+      <button type="button" class="modeBtn courseBtn" data-course="island-loop">🏝️ Course 8 · Island Loop</button>
+      <button type="button" class="modeBtn courseBtn" data-course="amazon-river">🌴 Course 9 · Amazon River</button>
+      <button type="button" class="modeBtn courseBtn" data-course="river-canyon">🏞️ Course 10 · River Canyon</button>
     </div>
     <div id="flightRow">
       <span class="modeLbl">FLIGHT</span>
@@ -570,9 +588,9 @@ var TUNE = {
 // real heightmap and are never re-randomized. Its forest uses its own
 // seed (20261206) so its scatter is deterministic too.
 var COURSES = {
-  'forest-01': { name:'Forest Run', seed:20261129, count:10, par:30708,
+  'forest-01': { name:'Forest Run', seed:20261129, count:10, par:30708, sect:'🌲 COURSE 1 · FOREST RUN',
     playSub:'Cross Gate 1 to start the clock — follow the teal gates!' },
-  'forest-02': { name:'Forest Circuit', seed:20261206, count:10, par:59074,
+  'forest-02': { name:'Forest Circuit', seed:20261206, count:10, par:59074, sect:'🔁 COURSE 2 · FOREST CIRCUIT',
     playSub:'Loop the valley — out one side, back the other, finish at the pad!',
     gatesList:[
       {z:-500, off:-50, clr:21},
@@ -593,7 +611,45 @@ var COURSES = {
   // par is inert (never read: no finish can occur) and only keeps
   // parFor()/refreshClassPars() total over all map keys.
   'alps-explore': { name:'Swiss Alps', seed:20261220, count:0, par:30708, explore:true,
-    playSub:'Free-fly the whole Alps — no gates, no clock. Just explore.' }
+    playSub:'Free-fly the whole Alps — no gates, no clock. Just explore.' },
+  // Courses 3–10: procedural biome worlds (see BIOME-CORE below). Each
+  // is a parameter set over the shared seeded heightfield — terrain,
+  // palette, props and one signature feature per biome. Gate lists were
+  // placed against the same biomeRaw() the game samples, with the
+  // clearances measured off the real surface; pars use the Courses 1–2
+  // pilot model (3D gate-line length ÷ turn-adjusted cruise speed).
+  'forest-deep': { name:'Deep Forest', seed:20270103, count:10, par:36865, biome:'forest',
+    sect:'🌲 COURSE 3 · DEEP FOREST',
+    playSub:'Deeper, darker woods — tall pines and low valley fog.',
+    gatesList:[{x:-49, z:-560, clr:24}, {x:-138, z:-429, clr:24}, {x:-154, z:-298, clr:27}, {x:-47, z:-167, clr:25}, {x:48, z:-36, clr:21}, {x:130, z:95, clr:22}, {x:101, z:226, clr:23}, {x:56, z:357, clr:26}, {x:101, z:488, clr:29}, {x:59, z:619, clr:32}] },
+  'ice-lake': { name:'Ice Lake', seed:20270104, count:10, par:35616, biome:'ice',
+    sect:'🧊 COURSE 4 · ICE LAKE',
+    playSub:'Skim the frozen lake and thread the ice spikes.',
+    gatesList:[{x:-121, z:-560, clr:22}, {x:-115, z:-429, clr:21}, {x:-95, z:-298, clr:25}, {x:-23, z:-167, clr:28}, {x:92, z:-36, clr:30}, {x:164, z:95, clr:31}, {x:168, z:226, clr:31}, {x:43, z:357, clr:29}, {x:3, z:488, clr:34}, {x:-24, z:619, clr:39}] },
+  'lava-fields': { name:'Lava Fields', seed:20270105, count:10, par:63948, biome:'lava',
+    sect:'🌋 COURSE 5 · LAVA FIELDS',
+    playSub:'Loop the volcano — mind the lava pools below.',
+    gatesList:[{x:140, z:270, clr:26}, {x:417, z:201, clr:26}, {x:413, z:20, clr:25}, {x:519, z:-147, clr:31}, {x:331, z:-389, clr:29}, {x:104, z:-375, clr:26}, {x:-63, z:-432, clr:29}, {x:-160, z:-209, clr:32}, {x:-153, z:59, clr:28}, {x:-80, z:263, clr:31}] },
+  'blossom-hill': { name:'Cherry Blossom', seed:20270106, count:10, par:40548, biome:'blossom',
+    sect:'🌸 COURSE 6 · CHERRY BLOSSOM',
+    playSub:'Climb the blossom hillside, gate by gate.',
+    gatesList:[{x:-77, z:560, clr:24}, {x:84, z:436, clr:21}, {x:196, z:312, clr:23}, {x:211, z:188, clr:20}, {x:123, z:64, clr:20}, {x:17, z:-60, clr:20}, {x:-141, z:-184, clr:20}, {x:-224, z:-308, clr:20}, {x:-227, z:-432, clr:26}, {x:-92, z:-556, clr:25}] },
+  'desert-dunes': { name:'Desert Dunes', seed:20270107, count:10, par:32339, biome:'desert',
+    sect:'🏜️ COURSE 7 · DESERT DUNES',
+    playSub:'Ride the dune ridges under a hot sky.',
+    gatesList:[{x:34, z:-560, clr:22}, {x:58, z:-429, clr:28}, {x:54, z:-298, clr:24}, {x:71, z:-167, clr:24}, {x:101, z:-36, clr:18}, {x:85, z:95, clr:18}, {x:3, z:226, clr:18}, {x:-58, z:357, clr:18}, {x:-98, z:488, clr:21}, {x:-108, z:619, clr:25}] },
+  'island-loop': { name:'Island Loop', seed:20270108, count:10, par:75591, biome:'island',
+    sect:'🏝️ COURSE 8 · ISLAND LOOP',
+    playSub:'A full lap of the island — beach, palms and open water.',
+    gatesList:[{x:0, z:400, clr:24}, {x:316, z:321, clr:20}, {x:511, z:188, clr:20}, {x:423, z:-75, clr:20}, {x:200, z:-323, clr:22}, {x:-65, z:-541, clr:21}, {x:-210, z:-364, clr:28}, {x:-422, z:-182, clr:26}, {x:-357, z:169, clr:24}, {x:-237, z:371, clr:26}] },
+  'amazon-river': { name:'Amazon River', seed:20270109, count:10, par:35192, biome:'amazon',
+    sect:'🌴 COURSE 9 · AMAZON RIVER',
+    playSub:'Follow the river through deep jungle canopy.',
+    gatesList:[{x:-172, z:-560, clr:30}, {x:-92, z:-429, clr:32}, {x:28, z:-298, clr:32}, {x:166, z:-167, clr:31}, {x:199, z:-36, clr:36}, {x:161, z:95, clr:32}, {x:123, z:226, clr:30}, {x:94, z:357, clr:31}, {x:49, z:488, clr:26}, {x:-14, z:619, clr:26}] },
+  'river-canyon': { name:'River Canyon', seed:20270110, count:10, par:35802, biome:'rivers',
+    sect:'🏞️ COURSE 10 · RIVER CANYON',
+    playSub:'Low and fast down the canyon, over the river.',
+    gatesList:[{x:51, z:-560, clr:28}, {x:94, z:-429, clr:33}, {x:135, z:-298, clr:32}, {x:176, z:-167, clr:27}, {x:236, z:-36, clr:28}, {x:228, z:95, clr:27}, {x:83, z:226, clr:26}, {x:-57, z:357, clr:26}, {x:-122, z:488, clr:24}, {x:-144, z:619, clr:27}] }
 };
 function isExplore(){ return currentCourseKey === 'alps-explore'; }
 var COURSE = COURSES['forest-01'];
@@ -681,9 +737,213 @@ var EXPLORE_YAW = Math.atan2(EXPLORE_MATTERHORN.x - EXPLORE_SPAWN.x,
     }
   }
 })();
+// === BIOME-CORE-BEGIN ===
+// ---------- Procedural biome terrains (Courses 3–10) ----------
+// Each biome is a PARAMETER SET over one shared seeded value-noise
+// heightfield. biomeRaw(x, z) is a pure function of position + the
+// biome's seed: the terrain mesh, the collision sampler (terrainH)
+// and the offline gate-placement tool all read the same surface, so
+// they cannot drift. Heights live in the same "metres" space as the
+// Lauterbrunnen grid; biomeY() maps them to studs per biome. This
+// whole section is dependency-free (no THREE, no DOM) on purpose.
+var BIOME = null; // active biome def (BIOMES[COURSE.biome]) or null
+function bHash(ix, iz, seed){
+  var n = (ix * 374761393 + iz * 668265263 + seed * 974711) | 0;
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+function bNoise(x, z, seed){
+  var ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  var sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+  var a = bHash(ix, iz, seed), b = bHash(ix + 1, iz, seed),
+      c = bHash(ix, iz + 1, seed), d = bHash(ix + 1, iz + 1, seed);
+  return a + (b - a) * sx + (c - a) * sz + (a - b - c + d) * sx * sz;
+}
+function bFbm(x, z, seed){ // signed fBm, ~[-1, 1]
+  var v = 0, amp = 0.5, f = 1, norm = 0;
+  for(var o = 0; o < 4; o++){ v += amp * bNoise(x * f, z * f, seed + o * 101); norm += amp; amp *= 0.5; f *= 2.03; }
+  return (v / norm) * 2 - 1;
+}
+function bSmooth(a, b, x){ var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+function biomePathX(B, z){
+  var p = B.path; if(!p) return 0;
+  var x = p.amp * Math.sin(z * p.freq + p.phase);
+  if(p.amp2) x += p.amp2 * Math.sin(z * p.freq2 + (p.phase2 || 0));
+  return x;
+}
+var BIOMES = {
+  forest: { seed: 7101, ref: 1000, vscale: 0.16, shape: 'forest',
+    path: {amp: 120, freq: 0.0042, phase: 0.4, amp2: 45, freq2: 0.0105, phase2: 1.7},
+    waterY: null, lavaY: null, snowE: 99999,
+    pal: { low:[0.13,0.30,0.10], mid:[0.08,0.24,0.08], high:[0.20,0.30,0.12], rock:[0.36,0.35,0.33], snow:[0.95,0.96,0.97], sand: null },
+    env: { sky:['#1d4a2a','#3a7a46','#8fbc82','#d3e4b4','#e9e3ae'], fog:0xa8bf96, fogNear:230, fogFar:1050,
+           hemiSky:0xcfe8c8, hemiGround:0x2c5426, sun:0xffe9bb, apron:0x33512c },
+    props: { trees: 780, treeH:[17,27], treeR:[5.5,9], spacing: 6.5,
+             canopy: [[0.05,0.22,0.06],[0.08,0.30,0.09],[0.12,0.36,0.10],[0.04,0.18,0.05],[0.15,0.38,0.13]],
+             trunk:[0.42,0.27,0.14], rocks: 90, rockColor: 0x6f7a6a, treeMinE: null, treeMaxE: 1440, slopeMax: 0.9 },
+    feature: 'none', featureCount: 0 },
+  ice: { seed: 7202, ref: 1000, vscale: 0.16, shape: 'ice',
+    path: {amp: 150, freq: 0.0045, phase: 0.9, amp2: 40, freq2: 0.011, phase2: 0.5},
+    waterY: 976, waterColor: 0xdff2fb, waterOpacity: 0.94, snowE: 1120,
+    pal: { low:[0.78,0.87,0.94], mid:[0.84,0.91,0.96], high:[0.92,0.96,0.99], rock:[0.55,0.65,0.75], snow:[0.98,0.99,1.0], sand: null },
+    env: { sky:['#3a6ea8','#7fb2dd','#cfe8f7','#eef7fd','#fdf6e8'], fog:0xd8ecf7, fogNear:320, fogFar:1350,
+           hemiSky:0xeaf6ff, hemiGround:0x9db8c8, sun:0xfff3da, apron:0xbcd6e6 },
+    props: { trees: 240, treeH:[13,20], treeR:[4.5,7.5], spacing: 7,
+             canopy: [[0.16,0.34,0.22],[0.22,0.42,0.28],[0.35,0.52,0.38],[0.12,0.28,0.18],[0.45,0.58,0.45]],
+             trunk:[0.45,0.32,0.18], rocks: 70, rockColor: 0xaac6d4, treeMinE: 990, treeMaxE: 1180, slopeMax: 0.85 },
+    feature: 'spikes', featureCount: 90 },
+  lava: { seed: 7303, ref: 1000, vscale: 0.16, shape: 'lava',
+    path: null,
+    waterY: null, lavaY: 908, snowE: 99999,
+    pal: { low:[0.10,0.08,0.08], mid:[0.16,0.12,0.11], high:[0.24,0.20,0.18], rock:[0.30,0.25,0.23], snow:[0.95,0.96,0.97], sand: null },
+    env: { sky:['#2a0f0c','#5c1f14','#a03c1c','#e07b39','#f7b733'], fog:0x4a1e12, fogNear:260, fogFar:1150,
+           hemiSky:0xffc9a0, hemiGround:0x1f0d08, sun:0xffb37a, apron:0x1c0f0c },
+    props: { trees: 60, treeH:[10,16], treeR:[3.5,5.5], spacing: 8,
+             canopy: [[0.05,0.04,0.04],[0.08,0.06,0.05],[0.10,0.07,0.05],[0.04,0.03,0.03],[0.12,0.08,0.05]],
+             trunk:[0.08,0.06,0.05], rocks: 180, rockColor: 0x2a2320, treeMinE: 960, treeMaxE: 1500, slopeMax: 1.0 },
+    feature: 'none', featureCount: 0 },
+  blossom: { seed: 7404, ref: 1000, vscale: 0.16, shape: 'blossom',
+    path: {amp: 240, freq: 0.0055, phase: 0.3, amp2: 0, freq2: 0, phase2: 0},
+    waterY: null, lavaY: null, snowE: 99999,
+    pal: { low:[0.45,0.62,0.38], mid:[0.38,0.55,0.32], high:[0.50,0.55,0.40], rock:[0.45,0.44,0.42], snow:[0.95,0.96,0.97], sand: null },
+    env: { sky:['#4a7ec2','#8ab6e8','#cfe4f7','#f9e3ec','#fdeeda'], fog:0xe8d8e2, fogNear:300, fogFar:1250,
+           hemiSky:0xffeef5, hemiGround:0x5a7a4a, sun:0xffeecf, apron:0x6d9159 },
+    props: { trees: 620, treeH:[13,19], treeR:[6,9.5], spacing: 6.5,
+             canopy: [[0.98,0.62,0.75],[0.95,0.50,0.68],[0.99,0.72,0.82],[0.90,0.55,0.62],[0.60,0.75,0.45]],
+             trunk:[0.40,0.26,0.15], rocks: 60, rockColor: 0x8d9299, treeMinE: null, treeMaxE: null, slopeMax: 1.0 },
+    feature: 'petals', featureCount: 320 },
+  desert: { seed: 7505, ref: 1000, vscale: 0.14, shape: 'desert',
+    path: {amp: 90, freq: 0.0038, phase: 2.2, amp2: 30, freq2: 0.009, phase2: 0.8},
+    waterY: null, lavaY: null, snowE: 99999,
+    pal: { low:[0.85,0.68,0.42], mid:[0.88,0.72,0.47], high:[0.92,0.78,0.55], rock:[0.62,0.50,0.38], snow:[0.95,0.96,0.97], sand: null },
+    env: { sky:['#2e63b0','#6fa8dc','#bfe0f2','#f7e3ae','#f2c879'], fog:0xe8d9ae, fogNear:340, fogFar:1400,
+           hemiSky:0xfff2cf, hemiGround:0xb08d55, sun:0xffe9b0, apron:0xcfa96a },
+    props: { trees: 42, treeH:[6,10], treeR:[4,6.5], spacing: 9,
+             canopy: [[0.45,0.48,0.22],[0.52,0.52,0.26],[0.40,0.44,0.20],[0.55,0.55,0.30],[0.48,0.50,0.24]],
+             trunk:[0.45,0.36,0.20], rocks: 90, rockColor: 0x9a7a52, treeMinE: null, treeMaxE: null, slopeMax: 1.1 },
+    feature: 'cacti', featureCount: 80 },
+  island: { seed: 7606, ref: 1000, vscale: 0.16, shape: 'island',
+    path: null,
+    waterY: 1000, waterColor: 0x2e8fc7, waterOpacity: 0.9, snowE: 99999,
+    pal: { low:[0.40,0.65,0.35], mid:[0.30,0.58,0.30], high:[0.42,0.60,0.36], rock:[0.45,0.44,0.42], snow:[0.95,0.96,0.97], sand:[0.93,0.85,0.62] },
+    env: { sky:['#1f5fa8','#4f9fd8','#a5dcf2','#e8f7e0','#f7ecc0'], fog:0xc4e8ef, fogNear:320, fogFar:1350,
+           hemiSky:0xd8f4ff, hemiGround:0x3a7a5a, sun:0xfff0c0, apron:0x2e6fb7 },
+    props: { trees: 420, treeH:[16,24], treeR:[3.5,5.5], spacing: 7,
+             canopy: [[0.35,0.65,0.25],[0.45,0.72,0.30],[0.30,0.60,0.35],[0.50,0.75,0.32],[0.38,0.68,0.28]],
+             trunk:[0.76,0.66,0.47], rocks: 60, rockColor: 0x8d9299, treeMinE: null, treeMaxE: 1330, slopeMax: 0.9 },
+    feature: 'none', featureCount: 0 },
+  amazon: { seed: 7707, ref: 1000, vscale: 0.16, shape: 'amazon',
+    path: {amp: 170, freq: 0.0036, phase: 1.2, amp2: 55, freq2: 0.009, phase2: 2.6},
+    waterY: 908, waterColor: 0x2a6e5e, waterOpacity: 0.92, snowE: 99999,
+    pal: { low:[0.10,0.32,0.12], mid:[0.07,0.26,0.09], high:[0.16,0.36,0.14], rock:[0.30,0.32,0.26], snow:[0.95,0.96,0.97], sand: null },
+    env: { sky:['#14401f','#2c6b34','#74a860','#c4dcb0','#e6e8bc'], fog:0x8fae7d, fogNear:210, fogFar:950,
+           hemiSky:0xcfe8bf, hemiGround:0x1e4020, sun:0xf2e9b0, apron:0x27512a },
+    props: { trees: 900, treeH:[22,34], treeR:[7,11], spacing: 7,
+             canopy: [[0.06,0.26,0.08],[0.09,0.32,0.10],[0.13,0.38,0.12],[0.05,0.22,0.07],[0.16,0.42,0.14]],
+             trunk:[0.36,0.25,0.13], rocks: 70, rockColor: 0x55604e, treeMinE: 930, treeMaxE: null, slopeMax: 0.95 },
+    feature: 'none', featureCount: 0 },
+  rivers: { seed: 7808, ref: 1000, vscale: 0.17, shape: 'rivers',
+    path: {amp: 200, freq: 0.0031, phase: 2.0, amp2: 60, freq2: 0.0082, phase2: 1.1},
+    waterY: 970, waterColor: 0x3a7ca8, waterOpacity: 0.9, snowE: 99999,
+    pal: { low:[0.45,0.42,0.35], mid:[0.55,0.48,0.36], high:[0.62,0.52,0.38], rock:[0.50,0.44,0.36], snow:[0.95,0.96,0.97], sand: null },
+    env: { sky:['#2b63b8','#6fb2e8','#bfe3f2','#f2dfae','#e8c890'], fog:0xd8e2da, fogNear:300, fogFar:1250,
+           hemiSky:0xcfe8ff, hemiGround:0x6a5a3a, sun:0xffe2b0, apron:0x7a6a48 },
+    props: { trees: 380, treeH:[14,22], treeR:[5,8], spacing: 7,
+             canopy: [[0.30,0.45,0.16],[0.24,0.40,0.13],[0.36,0.50,0.20],[0.20,0.36,0.11],[0.40,0.52,0.22]],
+             trunk:[0.48,0.33,0.16], rocks: 130, rockColor: 0x7a6a52, treeMinE: 1115, treeMaxE: null, slopeMax: 0.95 },
+    feature: 'none', featureCount: 0 }
+};
+function biomeRaw(x, z){
+  var B = BIOME; if(!B) return 1000;
+  var s = B.seed;
+  switch(B.shape){
+    case 'forest': {
+      var h = 1030 + 300 * bFbm(x * 0.0032, z * 0.0032, s);
+      var edge = bSmooth(430, 700, Math.abs(x));
+      h += edge * 400 * (0.65 + 0.35 * bFbm(x * 0.002 + 9, z * 0.002, s + 7));
+      var dxf = x - biomePathX(B, z);
+      h -= 70 * Math.exp(-(dxf * dxf) / (2 * 170 * 170));
+      return h;
+    }
+    case 'ice': {
+      var hi = 1080 + 80 * bFbm(x * 0.004, z * 0.004, s);
+      var dl = Math.sqrt((x - 60) * (x - 60) + (z + 40) * (z + 40));
+      var lakeF = bSmooth(330, 230, dl);
+      hi = hi * (1 - lakeF) + (964 + 8 * bFbm(x * 0.01, z * 0.01, s + 3)) * lakeF;
+      return hi;
+    }
+    case 'lava': {
+      var hl = 1030 + 150 * bFbm(x * 0.005, z * 0.005, s);
+      var dc = Math.sqrt((x - 140) * (x - 140) + (z + 80) * (z + 80));
+      hl += 760 * Math.exp(-(dc * dc) / (2 * 300 * 300));
+      hl -= 180 * Math.exp(-(dc * dc) / (2 * 70 * 70));
+      hl = Math.max(hl, 918); // wasteland floor stays above the lava line…
+      var p1 = Math.sqrt((x + 280) * (x + 280) + (z - 200) * (z - 200));
+      var p2 = Math.sqrt((x - 330) * (x - 330) + (z - 330) * (z - 330));
+      var pool = Math.max(bSmooth(150, 90, p1), bSmooth(120, 70, p2));
+      hl = hl * (1 - pool) + 900 * pool; // …except the pools, which dip below it
+      return hl;
+    }
+    case 'blossom': {
+      return 950 + (700 - z) * 0.40 + 170 * bFbm(x * 0.004, z * 0.004, s);
+    }
+    case 'desert': {
+      var n = bFbm(x * 0.0035, z * 0.0035, s) * 0.5 + 0.5;
+      var ridge = 1 - Math.abs(2 * n - 1);
+      return 990 + 230 * Math.pow(ridge, 1.6) + 36 * bFbm(x * 0.02, z * 0.02, s + 5);
+    }
+    case 'island': {
+      var di = Math.sqrt(x * x + z * z);
+      var fall = bSmooth(580, 300, di);
+      var base = 918 + 26 * bFbm(x * 0.006, z * 0.006, s);
+      return base + fall * (330 + 190 * bFbm(x * 0.004 + 3, z * 0.004, s + 2));
+    }
+    case 'amazon': {
+      var ha = 1020 + 220 * bFbm(x * 0.0038, z * 0.0038, s);
+      var dxa = x - biomePathX(B, z);
+      var ch = Math.exp(-(dxa * dxa) / (2 * 62 * 62));
+      var floorA = 878 + 22 * bFbm(x * 0.01, z * 0.01, s + 4);
+      return ha * (1 - ch) + floorA * ch;
+    }
+    case 'rivers': {
+      var hr = 1240 + 140 * bFbm(x * 0.004, z * 0.004, s);
+      var dxr = Math.abs(x - biomePathX(B, z));
+      var tw = bSmooth(165, 45, dxr);
+      var floorR = 946 + 30 * bFbm(x * 0.008, z * 0.008, s + 6);
+      return hr * (1 - tw) + floorR * tw;
+    }
+  }
+  return 1000;
+}
+function biomeY(e){ return (e - BIOME.ref) * BIOME.vscale; }
+// Vertex colour for biome terrain: the biome palette by elevation
+// band, the shared steep-face rock blend, a sand ring just above the
+// waterline where the biome defines one, a hot tint at the lava line,
+// and snow on the highest gentle tops (ice). Same per-vertex jitter
+// as the heightmap maps so bands never read as flat fills.
+function biomeColorInto(e, ny, j, colors){
+  var B = BIOME, P = B.pal;
+  var r, g, b;
+  if(e < B.ref + 60){ r = P.low[0]; g = P.low[1]; b = P.low[2]; }
+  else if(e < B.ref + 260){ r = P.mid[0]; g = P.mid[1]; b = P.mid[2]; }
+  else { r = P.high[0]; g = P.high[1]; b = P.high[2]; }
+  if(P.sand && B.waterY != null && e >= B.waterY - 6 && e <= B.waterY + 16){ r = P.sand[0]; g = P.sand[1]; b = P.sand[2]; }
+  if(B.lavaY != null && e <= B.lavaY + 16){ r += (0.48 - r) * 0.55; g += (0.17 - g) * 0.55; b += (0.05 - b) * 0.55; }
+  var rockF = Math.max(0, Math.min(1, (0.86 - ny) / 0.30));
+  r += (P.rock[0] - r) * rockF; g += (P.rock[1] - g) * rockF; b += (P.rock[2] - b) * rockF;
+  if(e > B.snowE){
+    var sf = Math.min(1, (e - B.snowE) / 200) * Math.max(0, Math.min(1, (ny - 0.55) / 0.3));
+    r += (P.snow[0] - r) * sf; g += (P.snow[1] - g) * sf; b += (P.snow[2] - b) * sf;
+  }
+  var v = 0.94 + ((j * 2654435761 % 97) / 97) * 0.12;
+  colors[j * 3] = r * v; colors[j * 3 + 1] = g * v; colors[j * 3 + 2] = b * v;
+}
+// === BIOME-CORE-END ===
+
 function worldSize(){ return terrainKind === 'alps' ? ALPS_WORLD : TUNE.World; }
 function terrainH(x, z){
   if(terrainKind === 'alps') return alpsY(alpsElevAt(x, z));
+  if(terrainKind === 'biome') return biomeY(biomeRaw(x, z));
   return elevToY(terrainElev(x, z));
 }
 function valleyXAt(z){
@@ -743,7 +1003,9 @@ function genCourseExplicit(def){
   rng = mulberry32(def.seed);
   gates = [];
   var pts = def.gatesList.map(function(gd){
-    var x = valleyXAt(gd.z) + gd.off;
+    // Biome courses carry absolute x (their worlds have no valley
+    // line); the Lauterbrunnen circuit keeps valleyXAt(z) + off.
+    var x = (typeof gd.x === 'number') ? gd.x : valleyXAt(gd.z) + gd.off;
     return {x:x, z:gd.z, clr:gd.clr};
   });
   for(var j=0;j<pts.length;j++){
@@ -815,6 +1077,72 @@ function scatterForest(){
     if(distToCourse(x2,z2)<TUNE.CorridorClear) continue;
     if(slopeAt(x2,z2) > 1.3) continue;
     rocks.push({x:x2,z:z2,y:terrainH(x2,z2),r:rr(2.2,4.6),rot:rng()*Math.PI*2});
+  }
+}
+
+// ---------- Biome scatter (Courses 3–10) ----------
+// Same rejection-sampling shape as scatterForest, driven by the
+// biome's prop table: elevation band, waterline, slope and corridor
+// rules per biome. Its own rng stream (seeded from the course seed)
+// so the gate generation stream is untouched. Signature-feature
+// points (ice spikes, cacti, fallen petals) are collected here and
+// instanced by buildFeatureMeshes(); they are decorative only and
+// never enter the collision arrays.
+var featurePts = [];
+function scatterBiome(){
+  trees = []; rocks = []; houses = []; featurePts = [];
+  var P = BIOME.props;
+  rng = mulberry32(COURSE.seed * 7 + 13);
+  var half = (TUNE.World / 2) - 10;
+  var spawn = coursePts[0];
+  function clearOfCourse(x, z){
+    if(Math.sqrt((x - spawn.x) * (x - spawn.x) + (z - spawn.z) * (z - spawn.z)) < TUNE.PadClear) return false;
+    if(distToCourse(x, z) < TUNE.CorridorClear) return false;
+    return true;
+  }
+  var tries = 0;
+  while(trees.length < P.trees && tries < 300000){
+    tries++;
+    var x = rr(-half, half), z = rr(-half, half);
+    if(!clearOfCourse(x, z)) continue;
+    var e = biomeRaw(x, z);
+    if(P.treeMinE != null && e < P.treeMinE) continue;
+    if(P.treeMaxE != null && e > P.treeMaxE) continue;
+    if(BIOME.waterY != null && e < BIOME.waterY + 8) continue;
+    if(BIOME.lavaY != null && e < BIOME.lavaY + 10) continue;
+    if(slopeAt(x, z) > P.slopeMax) continue;
+    var ok = true;
+    for(var i = 0; i < trees.length; i++){ var dx = trees[i].x - x, dz = trees[i].z - z; if(dx * dx + dz * dz < P.spacing * P.spacing){ ok = false; break; } }
+    if(!ok) continue;
+    trees.push({x: x, z: z, y: terrainH(x, z), h: rr(P.treeH[0], P.treeH[1]), r: rr(P.treeR[0], P.treeR[1]), tint: rng()});
+  }
+  tries = 0;
+  while(rocks.length < P.rocks && tries < 60000){
+    tries++;
+    var x2 = rr(-half, half), z2 = rr(-half, half);
+    if(!clearOfCourse(x2, z2)) continue;
+    if(slopeAt(x2, z2) > 1.3) continue;
+    rocks.push({x: x2, z: z2, y: terrainH(x2, z2), r: rr(2.2, 4.6), rot: rng() * Math.PI * 2});
+  }
+  if(BIOME.feature === 'spikes' || BIOME.feature === 'cacti'){
+    tries = 0;
+    while(featurePts.length < BIOME.featureCount && tries < 60000){
+      tries++;
+      var x3 = rr(-half, half), z3 = rr(-half, half);
+      if(!clearOfCourse(x3, z3)) continue;
+      var e3 = biomeRaw(x3, z3);
+      if(BIOME.waterY != null && e3 < BIOME.waterY + 4) continue;
+      featurePts.push({x: x3, z: z3, y: terrainH(x3, z3), s: rr(0.7, 1.5), rot: rng() * Math.PI * 2});
+    }
+  } else if(BIOME.feature === 'petals'){
+    // Fallen petals gather under the blossom canopy.
+    tries = 0;
+    while(featurePts.length < BIOME.featureCount && tries < 60000 && trees.length){
+      tries++;
+      var t = trees[Math.floor(rng() * trees.length)];
+      var px = t.x + rr(-1, 1) * t.r * 1.7, pz = t.z + rr(-1, 1) * t.r * 1.7;
+      featurePts.push({x: px, z: pz, y: terrainH(px, pz), s: rr(0.8, 1.8), rot: rng() * Math.PI * 2});
+    }
   }
 }
 
@@ -928,19 +1256,30 @@ container.appendChild(renderer.domElement);
 
 var scene = new THREE.Scene();
 // Gradient sky: deep blue up top, pale horizon, warm band at the bottom.
-function skyTexture(){
+var SKY_STOPS = [0.0, 0.42, 0.68, 0.82, 1.0];
+var DEFAULT_SKY = ['#2b63b8', '#6fb2e8', '#bfe3f2', '#f2dfae', '#e8c890'];
+function skyTexture(stops){
+  var cols = stops || DEFAULT_SKY;
   var c=document.createElement('canvas'); c.width=4; c.height=512;
   var g=c.getContext('2d');
   var gr=g.createLinearGradient(0,0,0,512);
-  gr.addColorStop(0.0,'#2b63b8');
-  gr.addColorStop(0.42,'#6fb2e8');
-  gr.addColorStop(0.68,'#bfe3f2');
-  gr.addColorStop(0.82,'#f2dfae');
-  gr.addColorStop(1.0,'#e8c890');
+  for(var si = 0; si < SKY_STOPS.length; si++) gr.addColorStop(SKY_STOPS[si], cols[si]);
   g.fillStyle=gr; g.fillRect(0,0,4,512);
   return new THREE.CanvasTexture(c);
 }
 scene.background = skyTexture();
+// Per-course environment. env === null restores the shipped defaults
+// (the values the heightmap maps have always flown under).
+function applyEnv(env){
+  var oldBg = scene.background;
+  scene.background = skyTexture(env ? env.sky : null);
+  if(oldBg && oldBg.dispose) oldBg.dispose();
+  scene.fog.color.setHex(env ? env.fog : 0xc4e2ef);
+  hemi.color.setHex(env ? env.hemiSky : 0xcfe8ff);
+  hemi.groundColor.setHex(env ? env.hemiGround : 0x4a7a3a);
+  sun.color.setHex(env ? env.sun : 0xffe2b0);
+  outerGround.material.color.setHex(env ? env.apron : 0x557c46);
+}
 scene.fog = new THREE.Fog(0xc4e2ef, 300, 1250); // soft depth fade into the horizon
 
 var camera = new THREE.PerspectiveCamera(72, _sz0.w/_sz0.h, 0.1, 2600);
@@ -964,6 +1303,7 @@ function buildTerrain(){
     terrainMesh = null;
   }
   var alps = (terrainKind === 'alps');
+  var biome = (terrainKind === 'biome');
   var SEG = alps ? ALPS_N - 1 : TER_N - 1;
   var size = alps ? ALPS_WORLD : TUNE.World;
   // colour bands adapted to each map's height range
@@ -975,15 +1315,16 @@ function buildTerrain(){
   var elevs = new Float32Array(pos.count);
   for(var i=0;i<pos.count;i++){
     var x = pos.getX(i), z = pos.getZ(i);
-    var e = alps ? alpsElevAt(x, z) : terrainElev(x, z);
+    var e = alps ? alpsElevAt(x, z) : (biome ? biomeRaw(x, z) : terrainElev(x, z));
     elevs[i] = e;
-    pos.setY(i, alps ? alpsY(e) : elevToY(e));
+    pos.setY(i, alps ? alpsY(e) : (biome ? biomeY(e) : elevToY(e)));
   }
   geo.computeVertexNormals();
   var nrm = geo.attributes.normal;
   var colors = new Float32Array(pos.count * 3);
   for(var j=0;j<pos.count;j++){
     var e2 = elevs[j], ny = nrm.getY(j);
+    if(biome){ biomeColorInto(e2, ny, j, colors); continue; }
     // base by elevation band
     var r, g, b;
     if(e2 < B_MEADOW){ r=0.36; g=0.60; b=0.24; }            // valley meadow
@@ -1043,12 +1384,14 @@ function buildForestMeshes(){
   var canMat = new THREE.MeshLambertMaterial({color:0xffffff});
   canMesh = new THREE.InstancedMesh(canGeo, canMat, trees.length*2);
   var cTmp = new THREE.Color();
+  var shades = (BIOME && BIOME.props.canopy) || CANOPY_SHADES;
+  var trunkRGB = (BIOME && BIOME.props.trunk) || [0.54, 0.35, 0.17];
   trees.forEach(function(t,i){
     dummy.position.set(t.x, t.y + t.h/2, t.z); dummy.scale.set(1,t.h,1); dummy.rotation.set(0,0,0);
     dummy.updateMatrix(); trunkMesh.setMatrixAt(i, dummy.matrix);
     var tb = 0.85 + t.tint*0.35;
-    trunkMesh.setColorAt(i, cTmp.setRGB(0.54*tb, 0.35*tb, 0.17*tb));
-    var sh = CANOPY_SHADES[Math.floor(t.tint*CANOPY_SHADES.length) % CANOPY_SHADES.length];
+    trunkMesh.setColorAt(i, cTmp.setRGB(trunkRGB[0]*tb, trunkRGB[1]*tb, trunkRGB[2]*tb));
+    var sh = shades[Math.floor(t.tint*shades.length) % shades.length];
     dummy.position.set(t.x, t.y + t.h + t.r*0.35, t.z); dummy.scale.set(t.r, t.r*0.9, t.r); dummy.updateMatrix();
     canMesh.setMatrixAt(i*2, dummy.matrix); canMesh.setColorAt(i*2, cTmp.setRGB(sh[0], sh[1], sh[2]));
     dummy.position.set(t.x + t.r*0.3, t.y + t.h + t.r*1.05, t.z - t.r*0.2); dummy.scale.set(t.r*0.68, t.r*0.6, t.r*0.68); dummy.updateMatrix();
@@ -1071,7 +1414,7 @@ function buildForestMeshes(){
 
   // Rocks — instanced blocky boulders, sitting on the terrain
   var rockGeo = new THREE.DodecahedronGeometry(1, 0);
-  var rockMat = new THREE.MeshLambertMaterial({color:0x8d9299});
+  var rockMat = new THREE.MeshLambertMaterial({color:(BIOME && BIOME.props.rockColor) || 0x8d9299});
   rockMesh = new THREE.InstancedMesh(rockGeo, rockMat, rocks.length);
   rocks.forEach(function(r,i){
     dummy.position.set(r.x, r.y + r.r*0.35, r.z); dummy.scale.set(r.r, r.r*0.62, r.r);
@@ -1127,6 +1470,80 @@ function buildLakeMesh(show){
   lakeMesh.rotation.x = -Math.PI/2;
   lakeMesh.position.set(EXPLORE_LAKE.x, alpsY(624), EXPLORE_LAKE.z);
   scene.add(lakeMesh);
+}
+
+// Biome signature features (Courses 3–10): the water or lava plane
+// at the biome's line, plus its instanced signature props — ice
+// spikes, cacti, fallen blossom petals. One group, rebuilt per map
+// switch and disposed with everything else; empty on the heightmap
+// maps (the Explore lake has its own builder above).
+var featureGroup = null;
+function buildFeatureMeshes(){
+  if(featureGroup){
+    scene.remove(featureGroup);
+    featureGroup.traverse(function(ch){
+      if(ch.geometry) ch.geometry.dispose();
+      if(ch.material) ch.material.dispose();
+    });
+    featureGroup = null;
+  }
+  if(!BIOME) return;
+  featureGroup = new THREE.Group();
+  if(BIOME.waterY != null){
+    var w = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500),
+      new THREE.MeshLambertMaterial({color: BIOME.waterColor, transparent: true, opacity: BIOME.waterOpacity}));
+    w.rotation.x = -Math.PI / 2;
+    w.position.y = biomeY(BIOME.waterY);
+    featureGroup.add(w);
+  }
+  if(BIOME.lavaY != null){
+    var lv = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500),
+      new THREE.MeshBasicMaterial({color: 0xff6a22}));
+    lv.rotation.x = -Math.PI / 2;
+    lv.position.y = biomeY(BIOME.lavaY);
+    featureGroup.add(lv);
+  }
+  if(featurePts.length && BIOME.feature === 'spikes'){
+    var spikes = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 6),
+      new THREE.MeshLambertMaterial({color: 0xcfe8f7}), featurePts.length);
+    featurePts.forEach(function(p, i){
+      dummy.position.set(p.x, p.y + 9 * p.s, p.z);
+      dummy.scale.set(3.6 * p.s, 18 * p.s, 3.6 * p.s);
+      dummy.rotation.set(0, p.rot, 0);
+      dummy.updateMatrix(); spikes.setMatrixAt(i, dummy.matrix);
+    });
+    spikes.instanceMatrix.needsUpdate = true;
+    featureGroup.add(spikes);
+  }
+  if(featurePts.length && BIOME.feature === 'cacti'){
+    var cactusMat = new THREE.MeshLambertMaterial({color: 0x3e7d3a});
+    var trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.85, 1.05, 1, 7), cactusMat, featurePts.length);
+    var arms = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.6, 1, 6), cactusMat, featurePts.length);
+    featurePts.forEach(function(p, i){
+      var h = 10 * p.s;
+      dummy.position.set(p.x, p.y + h / 2, p.z);
+      dummy.scale.set(1, h, 1); dummy.rotation.set(0, p.rot, 0);
+      dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(p.x + Math.cos(p.rot) * 1.7, p.y + h * 0.62, p.z - Math.sin(p.rot) * 1.7);
+      dummy.scale.set(1, h * 0.42, 1);
+      dummy.updateMatrix(); arms.setMatrixAt(i, dummy.matrix);
+    });
+    trunks.instanceMatrix.needsUpdate = true; arms.instanceMatrix.needsUpdate = true;
+    featureGroup.add(trunks); featureGroup.add(arms);
+  }
+  if(featurePts.length && BIOME.feature === 'petals'){
+    var petals = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 8),
+      new THREE.MeshBasicMaterial({color: 0xf6c9d8, transparent: true, opacity: 0.5, depthWrite: false}), featurePts.length);
+    featurePts.forEach(function(p, i){
+      dummy.position.set(p.x, p.y + 0.16, p.z);
+      dummy.scale.set(2.2 * p.s, 2.2 * p.s, 1);
+      dummy.rotation.set(-Math.PI / 2, 0, p.rot);
+      dummy.updateMatrix(); petals.setMatrixAt(i, dummy.matrix);
+    });
+    petals.instanceMatrix.needsUpdate = true;
+    featureGroup.add(petals);
+  }
+  scene.add(featureGroup);
 }
 
 // Gates — FLOATING frames with no ground posts: a 22-wide × 19-high
@@ -1273,19 +1690,25 @@ var _treeCand = [], _rockCand = [], _houseCand = [];
 // valley, and its horizon apron drops below the Rhone floor.
 var builtTerrainKind = null;
 function buildWorld(){
-  terrainKind = COURSE.explore ? 'alps' : 'lauterbrunnen';
-  if(builtTerrainKind !== terrainKind){ buildTerrain(); builtTerrainKind = terrainKind; }
+  BIOME = COURSE.biome ? BIOMES[COURSE.biome] : null;
+  terrainKind = COURSE.explore ? 'alps' : (BIOME ? 'biome' : 'lauterbrunnen');
+  // Biome worlds each carry their own surface: the terrain mesh is
+  // rebuilt whenever the kind OR the biome course changes.
+  var tKey = terrainKind + ':' + (BIOME ? currentCourseKey : '');
+  if(builtTerrainKind !== tKey){ buildTerrain(); builtTerrainKind = tKey; }
   if(COURSE.explore){
     gates = []; coursePts = [EXPLORE_SPAWN]; // no checkpoints exist in Explore
     scatterExplore();
   } else {
     genCourse(COURSE);
-    scatterForest();
+    houses = []; // village meshes belong to Explore only
+    if(BIOME) scatterBiome(); else scatterForest();
   }
   buildColGrid();
   buildForestMeshes();
   buildVillageMeshes();
   buildLakeMesh(!!COURSE.explore);
+  buildFeatureMeshes();
   buildCheckpointMeshes();
   if(COURSE.explore){
     pad.visible = false;
@@ -1301,6 +1724,19 @@ function buildWorld(){
     scene.fog.near = 300; scene.fog.far = 1250;
     camera.far = 2600; camera.updateProjectionMatrix();
     outerGround.position.y = -12; outerGround.scale.set(1, 1, 1);
+  }
+  // Per-course environment: sky gradient, fog colour, light tints and
+  // the horizon apron's colour. Heightmap maps pass null and get the
+  // shipped defaults back, exactly as before.
+  applyEnv(BIOME ? BIOME.env : null);
+  if(BIOME){
+    scene.fog.near = BIOME.env.fogNear; scene.fog.far = BIOME.env.fogFar;
+    // The horizon apron must sit below the biome's water/lava line,
+    // or its disc would pave over the pools and river channels.
+    var lineY = null;
+    if(BIOME.waterY != null) lineY = biomeY(BIOME.waterY);
+    if(BIOME.lavaY != null) lineY = biomeY(BIOME.lavaY);
+    if(lineY != null) outerGround.position.y = Math.min(outerGround.position.y, lineY - 2);
   }
 }
 buildWorld();
@@ -1406,7 +1842,8 @@ var BEST_KEY = 'dfr-best-seed20261129';
 // ---------- v3 PROGRESSION (mirrors the Roblox Luau v3 numbers) ----------
 // One versioned save object in localStorage. Corrupt or absent data
 // falls back to clean defaults — a bad save must never crash the game.
-var SAVE_KEY = 'dfr-save-v2';
+var SAVE_KEY = 'dfr-save-v3';
+var V2_SAVE_KEY = 'dfr-save-v2';
 var OLD_SAVE_KEY = 'dfr-save-v1';
 var SAVE = null;
 
@@ -1505,10 +1942,18 @@ function cleanClassBests(src){
   });
   return o;
 }
-function blankBests(){ return {'forest-01': blankClassBests(), 'forest-02': blankClassBests()}; }
+// Every timed course (Explore stores nothing). Bests, the BESTS
+// panel and save migration all iterate this one list, so a course
+// added later slots in without touching the save code again.
+var TIMED_COURSE_KEYS = Object.keys(COURSES).filter(function(k){ return !COURSES[k].explore; });
+function blankBests(){
+  var o = {};
+  TIMED_COURSE_KEYS.forEach(function(k){ o[k] = blankClassBests(); });
+  return o;
+}
 function defaultSave(){
   return {
-    v: 2, xp: 0, passXp: 0, credits: 0, levelGranted: 1,
+    v: 3, xp: 0, passXp: 0, credits: 0, levelGranted: 1,
     finishes: {date: '', count: 0},
     passClaimed: [],
     owned: {liveries: ['factory'], trails: ['none'], auras: [], titles: []},
@@ -1523,6 +1968,21 @@ function defaultSave(){
 function validSaveShape(s){
   return !!(s && typeof s === 'object' && typeof s.xp === 'number' && s.equipped && s.owned && s.bests);
 }
+function normalizeSave(s){
+  // Fill any missing sub-object from defaults and re-clean bests for
+  // EVERY timed course: courses added since the save was written get
+  // clean empty bests; recorded bests are never touched.
+  var d0 = defaultSave();
+  var clean = {};
+  TIMED_COURSE_KEYS.forEach(function(k){ clean[k] = cleanClassBests(s.bests ? s.bests[k] : null); });
+  s.bests = clean;
+  ['owned', 'equipped', 'finishes', 'passClaimed', 'login', 'streak', 'settings'].forEach(function(k){ if(!s[k]) s[k] = d0[k]; });
+  if(!s.mode) s.mode = 'learn';
+  if(typeof s.credits !== 'number') s.credits = 0;
+  if(typeof s.passXp !== 'number') s.passXp = 0;
+  if(typeof s.levelGranted !== 'number') s.levelGranted = 1;
+  return s;
+}
 function loadSave(){
   if(SAVE) return SAVE;
   var s = null, migrated = false;
@@ -1530,33 +1990,33 @@ function loadSave(){
     var raw = localStorage.getItem(SAVE_KEY);
     if(raw) s = JSON.parse(raw);
   } catch(e){ s = null; }
-  if(validSaveShape(s) && s.v === 2){
-    // v2 loads as-is; bests are re-cleaned per course and any missing
-    // sub-object is filled from defaults so partial data can't crash.
-    s.bests = {'forest-01': cleanClassBests(s.bests['forest-01']),
-               'forest-02': cleanClassBests(s.bests['forest-02'])};
-    var d0 = defaultSave();
-    ['finishes','passClaimed','login','streak','settings'].forEach(function(k){ if(!s[k]) s[k] = d0[k]; });
-    if(!s.mode) s.mode = 'learn';
-    if(typeof s.credits !== 'number') s.credits = 0;
-    if(typeof s.passXp !== 'number') s.passXp = 0;
-    if(typeof s.levelGranted !== 'number') s.levelGranted = 1;
+  if(validSaveShape(s) && s.v === 3){
+    s = normalizeSave(s);
   } else {
-    var old = null;
+    var prev = null, prevV = 0;
     try {
-      var rawOld = localStorage.getItem(OLD_SAVE_KEY);
-      if(rawOld) old = JSON.parse(rawOld);
-    } catch(e){ old = null; }
-    if(validSaveShape(old) && old.v === 1){
-      // v1 → v2 migration: the flat per-class bests move under
-      // 'forest-01'; 'forest-02' starts empty. Everything else
-      // (XP, pass XP, credits, grants, owned/equipped, login, streak,
-      // mode, settings) carries over untouched.
+      var raw2 = localStorage.getItem(V2_SAVE_KEY);
+      if(raw2){ var p2 = JSON.parse(raw2); if(validSaveShape(p2) && p2.v === 2){ prev = p2; prevV = 2; } }
+    } catch(e){}
+    if(prevV !== 2){
+      try {
+        var rawOld = localStorage.getItem(OLD_SAVE_KEY);
+        if(rawOld){ var p1 = JSON.parse(rawOld); if(validSaveShape(p1) && p1.v === 1){ prev = p1; prevV = 1; } }
+      } catch(e){}
+    }
+    if(prevV === 2 || prevV === 1){
+      // v1/v2 -> v3 migration: XP, pass XP, credits, grants,
+      // owned/equipped, login, streak, mode and settings carry over
+      // untouched. The flat v1 bests land under 'forest-01'; the
+      // per-course v2 bests stay on their courses; the eight biome
+      // courses start empty.
       s = defaultSave();
       ['xp','passXp','credits','levelGranted','finishes','passClaimed','owned','equipped','login','streak','mode','settings'].forEach(function(k){
-        if(old[k] !== undefined) s[k] = old[k];
+        if(prev[k] !== undefined) s[k] = prev[k];
       });
-      s.bests['forest-01'] = cleanClassBests(old.bests);
+      if(prevV === 1) s.bests['forest-01'] = cleanClassBests(prev.bests);
+      else TIMED_COURSE_KEYS.forEach(function(k){ s.bests[k] = cleanClassBests(prev.bests ? prev.bests[k] : null); });
+      s = normalizeSave(s);
       migrated = true;
     } else {
       s = defaultSave();
@@ -2948,8 +3408,8 @@ function renderShop(){
 function renderBests(){
   var html = '<p class="pNote">This preview has no server — these are your own best times on this phone.</p>';
   var medalNames = {gold: '🥇 Gold', silver: '🥈 Silver', bronze: '🥉 Bronze', none: '—'};
-  ['forest-01', 'forest-02'].forEach(function(ck){
-    html += '<div class="pSect">' + (ck === 'forest-01' ? '🌲 COURSE 1 · FOREST RUN' : '🔁 COURSE 2 · FOREST CIRCUIT') + '</div>';
+  TIMED_COURSE_KEYS.forEach(function(ck){
+    html += '<div class="pSect">' + COURSES[ck].sect + '</div>';
     CLASS_ORDER.forEach(function(id){
       var b = (SAVE.bests[ck] || {})[id];
       var par = parFor(ck, id);
@@ -3121,6 +3581,17 @@ window.__dfr = {
   }
 };
 })();
+</script>
+<script>
+// Offline (plane mode): after one normal online visit the service
+// worker serves the game's own files from cache, so the game boots
+// and plays with the network fully off. sw.js only ever caches this
+// origin's own game files — nothing is collected or sent anywhere.
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
 </script>
 </body>
 </html>
