@@ -5,7 +5,7 @@
 // worker only reads/writes the browser cache for this directory.
 // Bump CACHE on every shipped build so the next online visit swaps
 // the whole cache atomically.
-var CACHE = 'dfr-v20261201-drag1';
+var CACHE = 'dfr-v20261201-acro1';
 var ASSETS = [
   './',
   './index.html',
