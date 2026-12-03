@@ -543,14 +543,14 @@ function rr(a,b){ return a + rng()*(b-a); }
 // ---------- Tune (from the client flight script) ----------
 var TUNE = {
   MaxTilt: 38*Math.PI/180,     // rad
-  DragK: 1.7,                  // linear drag (with DragQ -> terminal ~73 st/s at full tilt)
-  DragQ: 0.0055,               // QUADRATIC air drag (v^2): top speed is earned, coasting bleeds speed
-  DragY: 1.25,                 // vertical linear drag (was a literal 1.5 in both physics branches)
-  DragQY: 0.0060,              // vertical quadratic drag — a touch stronger (flat body)
+  DragK: 1.15,                 // linear drag (with DragQ -> terminal ~147 st/s at full tilt; cut Dec 3, 2026 for the speed build)
+  DragQ: 0.0028,               // QUADRATIC air drag (v^2): top speed is earned, coasting bleeds speed
+  DragY: 0.85,                 // vertical linear drag (was a literal 1.5 in both physics branches)
+  DragQY: 0.0030,              // vertical quadratic drag — a touch stronger (flat body)
   AngDamp: 22,                 // acro angular chase rate /s: rates ease in and bleed off on centre
   GeRange: 3.5,                // ground-effect cushion range above the ground (studs)
-  GeAccel: 26,                 // ground-effect max cushion accel (studs/s^2, descent only)
-  Gravity: 196.2,              // studs/s^2 (Roblox gravity)
+  GeAccel: 39,                 // ground-effect max cushion accel (studs/s^2, descent only; scaled with gravity Dec 3, 2026)
+  Gravity: 294.3,              // studs/s^2 (1.5x Roblox gravity since the Dec 3, 2026 speed build; ACRO_HOVER unchanged, so Tmax scales with it and the hover point stays at 0.42)
   MaxThrustMult: 2.4,          // shared budget clamp: tilt + climb saturates
   ClimbMult: 1.15,             // climb input thrust, in hover-thrust units
   TiltSlew: 4.2,               // rad/s target-tilt chase (tilt first, motion follows)
@@ -563,9 +563,9 @@ var TUNE = {
   DivePitchMax: 0.95,          // rad of extra nose-over pitch at full dive (~54 deg)
   DivePitchRate: 3.8,          // rad/s pitch-over speed on dive entry
   DiveRecoverRate: 3.2,        // rad/s dive pitch slew back to 0 on exit
-  DiveDragY: 0.55,             // vertical LINEAR drag at full dive pitch (with DiveDragQY: terminal sink ~173 st/s)
-  DiveDragQY: 0.0034,          // vertical QUADRATIC drag at full dive pitch
-  DiveVelYMin: -190,           // vertical velocity floor while diving (replaces -46)
+  DiveDragY: 0.35,             // vertical LINEAR drag at full dive pitch
+  DiveDragQY: 0.0016,          // vertical QUADRATIC drag at full dive pitch (cut Dec 3, 2026 so the dive reaches the new -360 floor)
+  DiveVelYMin: -360,           // vertical velocity floor while diving (was -190 before the Dec 3, 2026 speed build)
   CrashSpeed: 27,              // studs/s
   World: 1400, TreeCount: 650, RockCount: 110, GateCount: 10,
   CorridorClear: 30, PadClear: 34
@@ -6016,13 +6016,14 @@ function acroPhysics(dt, inPitch, inRoll, inYaw){
   state.vel.y += (_upA.y * thrust - TUNE.Gravity - TUNE.DragY * _ay - TUNE.DragQY * _ay * Math.abs(_ay)) * dt;
   state.vel.z += (_upA.z * thrust - TUNE.DragK * _az - TUNE.DragQ * _az * Math.abs(_az)) * dt;
   // Vertical caps: the climb cap sits just above the drag-limited
-  // full-throttle climb terminal (~132 st/s at the Dec 1, 2026
-  // Tmax of 2.38x hover) so the stronger throttle actually arrives;
-  // the sink floor is the dive terminal (nose-down, full throttle).
-  if(state.vel.y > 140) state.vel.y = 140;
-  if(state.vel.y < -190) state.vel.y = -190;
+  // full-throttle climb terminal (~252 st/s since the Dec 3, 2026
+  // speed build: Tmax 1.5x, vertical drag cut) so the stronger
+  // throttle actually arrives; the sink floor is the dive terminal
+  // (nose-down, full throttle).
+  if(state.vel.y > 280) state.vel.y = 280;
+  if(state.vel.y < -360) state.vel.y = -360;
   var hs = Math.sqrt(state.vel.x * state.vel.x + state.vel.z * state.vel.z);
-  if(hs > 110){ state.vel.x *= 110 / hs; state.vel.z *= 110 / hs; hs = 110; }
+  if(hs > 230){ state.vel.x *= 230 / hs; state.vel.z *= 230 / hs; hs = 230; }
   lastHs = hs;
   // Sync for the rest of the game: state.yaw from the attitude's
   // forward vector (chase camera + nav arrow keep working), _q so the
