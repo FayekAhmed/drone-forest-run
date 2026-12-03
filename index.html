@@ -283,6 +283,10 @@
      natural width and the active one stays highlighted. */
   #courseRow { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; padding-bottom:4px; scrollbar-width:thin; }
   #courseRow .courseBtn { flex:0 0 auto; white-space:nowrap; }
+  #courseRow button[hidden] { display:none !important; }
+  #worldFilters { display:flex; flex-wrap:wrap; gap:5px; margin:10px 0 0; }
+  #worldFilters .modeBtn { min-height:30px; padding:4px 9px; font-size:12px; }
+  #worldFilters + #courseRow { margin-top:5px; }
   #modeRow .modeLbl { font-size:12px; font-weight:800; color:#8f97a3; letter-spacing:.05em; margin-right:2px; }
   .modeBtn {
     min-height:34px; padding:4px 14px; border-radius:8px; border:1px solid rgba(255,255,255,.14); cursor:pointer;
@@ -440,7 +444,7 @@
 <div id="startOverlay">
   <div id="startCard">
     <h1>🚁 Drone Forest <span>Run</span></h1>
-    <p class="sub" id="startSub">Ten huge free-fly worlds in your browser — the Swiss Alps, a deep forest, ice, lava fields, cherry blossom, desert dunes, an island, the Amazon, a river canyon and Celestial Lote Valley. Real FPV <b>acro</b> flight: the throttle stays where you leave it, the attitude stays where you put it, and thrust pushes only along the drone — lean without adding throttle and you sink (<i>T·cosθ</i> holds you up, <i>T·sinθ</i> pushes you forward). No gates, no clock, no crash penalties — just fly.</p>
+    <p class="sub" id="startSub">Twenty-two free-fly worlds: mountain valleys, root tunnels, giant waterfalls, floating islands and flights through space.</p>
 
     <div class="ctlGrid">
       <div><span>Pitch</span><span><span class="kbd">W</span> / <span class="kbd">S</span></span></div>
@@ -461,6 +465,13 @@
       <div class="pcTop"><span id="pcLevel">Lv 1</span><span id="pcTitle"></span><span class="pcSpacer"></span><span id="pcCredits">🪙 0 cr</span></div>
       <div class="pcBar"><div id="pcXpFill"></div></div>
       <div class="pcSub"><span id="pcXpTxt">0 / 100 XP</span><span class="pcSpacer"></span><span id="pcStreak">🔥 0</span><span class="bdot" id="pcLoginDot"></span></div>
+    </div>
+    <div id="worldFilters" role="group" aria-label="Map regions">
+      <button type="button" class="modeBtn on" data-world-filter="all" aria-pressed="true">All maps</button>
+      <button type="button" class="modeBtn" data-world-filter="original" aria-pressed="false">Original</button>
+      <button type="button" class="modeBtn" data-world-filter="earth" aria-pressed="false">Earth</button>
+      <button type="button" class="modeBtn" data-world-filter="sky" aria-pressed="false">Sky</button>
+      <button type="button" class="modeBtn" data-world-filter="space" aria-pressed="false">Space</button>
     </div>
     <div id="courseRow">
       <span class="modeLbl">MAP</span>
@@ -520,7 +531,7 @@
 "use strict";
 /* ============================================================
    DRONE FOREST RUN — web preview mirroring the Roblox build
-   Ten free-fly Explore worlds with real FPV acro flight.
+   Twenty-two free-fly Explore worlds with real FPV acro flight.
    (The timed courses and the arcade model were removed Dec 1, 2026.)
    ============================================================ */
 
@@ -1318,6 +1329,1481 @@ BIOMES.loteX.remaster={
   }
 };
 
+// DFR expansion: standalone procedural world definitions are concatenated here.
+var XW=Object.create(null);
+// Earth expansion: geomorphic sandstone, drowned masonry and volcanic basalt.
+(function(){
+  function clamp(n){return Math.max(0,Math.min(1,n));}
+  function mix(a,b,t){return a+(b-a)*t;}
+  function rgbmix(a,b,t){return [mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];}
+  function color(p){return new THREE.Color().setRGB(p[0],p[1],p[2]);}
+  function groundRange(x,z,s){return bFbm(x/s,z/s,38219);}
+  function stoneMaterial(style){
+    var m=new THREE.MeshLambertMaterial({color:0xffffff});
+    var sed=style==='basalt'?'float seams=abs(sin(p.y*.18+noise*1.7)); float grain=.81+.23*noise+.10*grain2; float layer=.92+.08*seams;':
+      style==='ruin'?'float edge=1.0-smoothstep(.04,.15,abs(fract(p.y*.23+.06*noise)-.5)); float grain=.77+.23*noise+.15*grain2; float layer=1.0-.105*edge;':
+      'float seam=sin(p.y*.65+noise*.80+sin(p.y*.11)*1.5); float grain=.74+.27*noise+.20*grain2; float layer=.95+.10*seam+.08*sin(p.y*1.58+noise);';
+    m.customProgramCacheKey=function(){return 'earth-rock-frag-'+style;};
+    m.onBeforeCompile=function(sh){
+      sh.vertexShader='varying vec3 vEarthStone;\n'+sh.vertexShader.replace('#include <begin_vertex>',[
+        '#include <begin_vertex>', 'vec4 earthVert=vec4(position,1.0);','#ifdef USE_INSTANCING',
+        'earthVert=instanceMatrix*earthVert;','#endif','vEarthStone=(modelMatrix*earthVert).xyz;'].join('\n'));
+      sh.fragmentShader='varying vec3 vEarthStone;\n'+sh.fragmentShader.replace('#include <color_fragment>',[
+       '#include <color_fragment>',
+       'vec3 p=vEarthStone;',
+       'float noise=fract(sin(dot(floor(p*.79),vec3(41.1,17.25,33.81)))*7265.71);',
+       'float grain2=fract(sin(dot(floor(p*2.63),vec3(13.6,45.41,22.72)))*6059.2);',
+       sed,'diffuseColor.rgb*=grain*layer;'].join('\n'));
+    };
+    return m;
+  }
+  function boxPush(rows,x,y,z,w,h,d,shade,turn,wall){
+    rows.push([x,y,z,w,h,d,shade,turn||0]);
+    if(wall&&typeof xObBox==='function')xObBox(x,y,z,w,h,d,turn||0);
+  }
+  function instBlocks(group,rows,material,geo){
+    if(!rows.length)return;
+    var o=new THREE.Object3D(),g=geo||new THREE.BoxGeometry(1,1,1);
+    var mesh=new THREE.InstancedMesh(g,material,rows.length);
+    rows.forEach(function(p,i){
+      o.position.set(p[0],p[1],p[2]);o.scale.set(p[3],p[4],p[5]);
+      o.rotation.set(0,p[7],0);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,color(p[6]));
+    });
+    mesh.instanceMatrix.needsUpdate=true;
+    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+    mesh.frustumCulled=false;group.add(mesh);
+  }
+  // Natural stone arch. Its section is lumpy, widened at the roots and
+  // uses non-uniform fractures rather than a perfectly circular torus.
+  function rockyArch(group,x,y,z,span,rise,thick,depth,yaw,style,seed,tones){
+    var R=mulberry32(seed), steps=IS_TOUCH_DEV?26:39, facets=9, pos=[],col=[],ind=[];
+    var S=Math.sin(yaw),C=Math.cos(yaw),q=phaseForArch(yaw); 
+    for(var i=0;i<=steps;i++){
+      var t=i/steps, a=t*Math.PI, u=-Math.cos(a)*span*.5, height=Math.pow(Math.sin(a),.86)*rise;
+      var fn=.80+.20*Math.sin(a*.91+.54)+.30*(1-Math.sin(a));
+      var waveT=Math.sin(t*24.1+seed*.2)*.12;
+      for(var j=0;j<facets;j++){
+        var b=j/facets*Math.PI*2, m=.82+.29*R()+waveT;
+        var ux=u-Math.cos(a)*Math.cos(b)*thick*fn*m;
+        var dy=height+Math.sin(a)*Math.cos(b)*thick*fn*m;
+        var oz=Math.sin(b)*depth*(.88+.28*R()) + Math.sin(t*9.25+q)*depth*.23;
+        var px=x+ux*C+oz*S, pz=z-ux*S+oz*C;
+        pos.push(px,y+dy+1.4*Math.sin(t*27.3+j*.78),pz);
+        var c=rgbmix(tones[0],tones[1],clamp((j%3*.20)+.26+.27*R()+.11*Math.sin(t*58)));
+        col.push(c[0],c[1],c[2]);
+        if(i<steps){
+          var k=i*facets+j,n=i*facets+(j+1)%facets;
+          ind.push(k,n,k+facets,n,n+facets,k+facets);
+        }
+      }
+    }
+    var meshG=new THREE.BufferGeometry();
+    meshG.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    meshG.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+    meshG.setIndex(ind);meshG.computeVertexNormals();
+    var mat=stoneMaterial(style);mat.vertexColors=true;mat.side=THREE.DoubleSide;
+    group.add(new THREE.Mesh(meshG,mat));
+    if(typeof xObBox==='function'){
+      // Keep the certified central opening: only the thick overhead center
+      // and elevated outer ribs use boxes; terrain handles merged roots.
+      for(var n=-2;n<=2;n++){
+        var along=span*n*.101, cy=y+Math.pow(Math.sqrt(1-(along/(span*.5))**2),.86)*rise;
+        xObBox(x+along*C,cy,z-along*S,span*.106,thick*1.64,depth*1.77,yaw);
+      }
+    }
+  }
+  function phaseForArch(a){return a*.41+.73;}
+  function tanEnv(fog,sky,heavy){
+    return {sky:sky,fog:fog,fogNear:heavy?330:480,fogFar:heavy?1130:1630,sun:0xffe0ad,hemiSky:0xf2eee9,
+      hemiGround:0xa46b4a,apron:0xa36d54};
+  }
+
+  // SANDSTONE SLOT CANYON
+  function slotX(z){return 198*Math.sin((z+1210)/510)+105*Math.sin(z/1035+.9)+29*Math.sin(z/180+.65);}
+  function slotWidth(z){return 67+27*bNoise(6,z/590,39551)+16*Math.sin(z/450);}
+  function slotHeight(x,z){
+    var xx=x-slotX(z), d=Math.abs(xx), w=slotWidth(z), core=d-w*.51;
+    var floor=10+8*Math.sin(z/383+.6)+8*bFbm(x/170,z/185,3921);
+    var nearWall=57*bSmooth(-5,48,core);
+    var innerCleft=137*bSmooth(32+7*Math.sin(z/105),128,core);
+    var upperWall=176*bSmooth(114,330,core)+97*bSmooth(250,675,core);
+    var rim=26*Math.sin(z/426+Math.sign(xx)) + 45*groundRange(x,z,560);
+    var shelves=8.4*Math.sin(core*.058+z*.006)*bSmooth(26,145,core);
+    return floor+nearWall+innerCleft+upperWall+rim*bSmooth(105,460,core)+shelves;
+  }
+  function slotBuild(group){
+    var R=mulberry32(728384), stones=[], shelves=[], mesas=[];
+    [-3030,-1860,-570,510,1850,2460].forEach(function(z,i){
+      var x=slotX(z), w=slotWidth(z), y=slotHeight(x,z);
+      rockyArch(group,x,y+54+(i%3)*7,z,w+158+(i%3)*19,57+(i%3)*13,15+(i%2)*4,18+(i%3)*7,
+        .14*Math.cos(z/250),'sandstone',37180+i,[[.54,.19,.088],[.80,.41,.19]]);
+    });
+    for(var i=0;i<(IS_TOUCH_DEV?210:365);i++){
+      var z=-3290+6580*R(), side=R()<.5?-1:1;
+      var margin=slotWidth(z)*.40+23*R(), x=slotX(z)+side*margin;
+      var y=slotHeight(x,z), r=1.9+4.9*R(), t=.20+.7*R();
+      boxPush(stones,x,y+r*.45,z,1.8*r,.47*r,1.32*r,rgbmix([.42,.18,.08],[.74,.38,.17],t),R()*6.28);
+    }
+    for(var i=0;i<(IS_TOUCH_DEV?110:190);i++){
+      var z=-3330+6660*R(), side=R()<.5?-1:1;
+      var xx=slotX(z)+side*(slotWidth(z)+48+R()*231), y=slotHeight(xx,z);
+      boxPush(shelves,xx,y-3,z,10+12*R(),1.5+4*R(),9+18*R(),
+        rgbmix([.49,.18,.082],[.80,.39,.19],R()),(R()-.5)*.48,false);
+    }
+    var mat=stoneMaterial('sandstone');
+    instBlocks(group,stones,mat,new THREE.DodecahedronGeometry(.51,0));
+    instBlocks(group,shelves,mat,new THREE.BoxGeometry(1,1,1));
+  }
+  XW['slot-canyon']={
+    name:'Sandstone Slot Canyon',icon:'🏜️',seed:405181,base:'rivers',
+    spawn:[slotX(-3290),-3290],look:[slotX(-3030),-3030],trees:0,rocks:36,
+    description:'Thread a narrow ochre slot beneath weathered natural bridges, then climb to the high mesas.',
+    env:tanEnv(0xc6906e,['#4b789d','#82a0b7','#c7b49a','#e0bf9f','#e5ab7a'],false),
+    pal:{low:[.77,.43,.21],mid:[.60,.27,.118],high:[.73,.36,.17],rock:[.58,.27,.12]},
+    height:slotHeight,
+    tint:function(e,ny,x,z,rgb){
+      var n=groundRange(x,z,119), sl=bSmooth(.95,.61,ny), d=Math.abs(x-slotX(z))/slotWidth(z);
+      var band=Math.sin(e*.34+z*.003+n*.80)*.66+Math.sin(e*.118-z*.002)*.34;
+      var floor=rgbmix([.60,.32,.15],[.84,.54,.30],clamp(.64+n*.54));
+      var rock=rgbmix([.48,.16,.075],[.80,.39,.16],clamp(.50+.43*band));
+      return rgbmix(floor,rock,Math.max(sl*.90,bSmooth(.38,1.1,d)*.72));
+    },
+    build:slotBuild
+  };
+
+  // FLOODED RUINS
+  var RUIN_WATER=14;
+  function ruinX(z){return 225*Math.sin(z/1220)+70*Math.sin(z/520-.6);}
+  function ruinY(x,z){
+    var d=Math.abs(x-ruinX(z)), w=176+36*Math.sin(z/657+.4);
+    var pool=-9+3.6*groundRange(x,z,280) + 4*Math.sin(z/453);
+    var terrace=55*bSmooth(w-34,w+100,d)+78*bSmooth(w+200,w+697,d)+127*bSmooth(w+460,w+1000,d);
+    var shoulder=39*groundRange(x,z,420)*bSmooth(w-15,w+320,d);
+    // One clear dry launch apron embedded in the east-bank bedrock.
+    var nearSpawn=Math.hypot((x-ruinX(-2960)-132)/75,(z+2960)/112);
+    return pool+terrace+shoulder+31*(1-bSmooth(.22,1,nearSpawn));
+  }
+  function ruinBuild(group){
+    var R=mulberry32(60603), blocks=[], shafts=[], rubble=[], moss=[];
+    var water=RUIN_WATER;
+    function tan(sh){return rgbmix([.55,.35,.21],[.81,.62,.36],clamp(sh));}
+    function mossColor(sh){return rgbmix([.24,.32,.10],[.43,.46,.15],sh);}
+    [-2690,-2050,-1440,-755,30,720,1450,2100,2700].forEach(function(z,bay){
+      var x=ruinX(z), width=105+19*R(), cols=4+(bay%2), step=51;
+      for(var side=-1;side<=1;side+=2){
+        var bx=x+width*side;
+        for(var row=0;row<cols;row++){
+          var pz=z+row*step, terraceX=bx+(ruinX(pz)-x)*.5;
+          for(var k=0;k<3;k++){
+            var stepY=water+k*5-2;
+            boxPush(blocks,terraceX+side*k*7,stepY,pz,61-k*8,7,53,tan(R()),.014*side,false);
+          }
+          var columnH=67+15*R()-((row===3&&bay%4===2)?35:0);
+          if((bay===2||bay===6)&&row===2&&side<0)columnH*=.36;
+          var base=water+13;
+          boxPush(blocks,terraceX,base,pz,25,6,25,tan(.55+R()*.3),.04,false);
+          boxPush(shafts,terraceX,base+columnH*.5,pz,12+3*R(),columnH,12+3*R(),tan(R()),R()*1.7,false);
+          boxPush(blocks,terraceX,base+columnH,pz,21,7,21,tan(.50+R()*.4),.02,false);
+          if(R()<.57)boxPush(moss,terraceX+side*9,base+2,pz,16,1.6,14,mossColor(R()),R()*1.6,false);
+          if(typeof xObBox==='function')xObBox(terraceX,base+columnH*.5,pz,13,columnH,13);
+          if(row>0&&columnH>57&&R()<.63){
+            boxPush(blocks,terraceX,base+columnH+2,pz-step*.48,19,8,step*.92,tan(.18+R()*.62),.015,false);
+          }
+        }
+      }
+      if([0,1,3,4,6,8].indexOf(bay)!==-1){
+        var zz=z+cols*step+40, xx=ruinX(zz), base=water-5, h=73+8*(bay%3), opening=79+8*(bay%2);
+        for(var side=-1;side<=1;side+=2){
+          var dx=side*(opening*.5+17);
+          for(var sq=0;sq<7;sq++)boxPush(blocks,xx+dx+(R()-.5)*1.4,base+sq*h/7,zz,
+             32+4*R(),h/7+.28,24+5*R(),tan(R()),(R()-.5)*.06,false);
+          if(typeof xObBox==='function')xObBox(xx+dx,base+h*.43,zz,31,h,27);
+        }
+        for(var i=-3;i<=3;i++)boxPush(blocks,xx+i*(opening+42)/6,base+h+1+(R()-.5)*2,zz,
+          (opening+42)/6+1.5,14+4*R(),24+3*R(),tan(R()),(R()-.5)*.045,false);
+        boxPush(blocks,xx,base+h+6,zz,opening+74,8,24,tan(.45),0,true);
+        for(var k=-3;k<=3;k++)if(R()<.60)boxPush(moss,xx+k*17,base+h+11,zz-4,14,3,13,mossColor(R()),R()*2,false);
+      }
+    });
+    for(var n=0;n<(IS_TOUCH_DEV?175:330);n++){
+      var z=-3270+6540*R(), x=ruinX(z)+(58+105*R())*(R()<.5?-1:1);
+      var y=Math.max(ruinY(x,z)+2,water-3+9*R()), w=2.4+8.9*R();
+      boxPush(rubble,x,y,z,w*1.28,w*.55,w,tan(.14+R()*.46),R()*6.28,false);
+    }
+    var mat=stoneMaterial('ruin'), green=stoneMaterial('basalt');
+    instBlocks(group,blocks,mat);
+    instBlocks(group,shafts,mat,new THREE.CylinderGeometry(.43,.60,1,11,1));
+    instBlocks(group,rubble,mat,new THREE.DodecahedronGeometry(.57,0));
+    instBlocks(group,moss,green,new THREE.DodecahedronGeometry(.54,0));
+  }
+  XW['flooded-ruins']={
+    name:'Flooded Ruins',icon:'🏛️',seed:421509,base:'rivers',
+    spawn:[ruinX(-2960)+132,-2960],look:[ruinX(-2510),-2510],trees:148,rocks:58,water:RUIN_WATER,waterColor:0x448b7e,
+    description:'Follow submerged avenues between broken colonnades and old stone gateways.',
+    env:tanEnv(0xc2bd9d,['#467691','#7ba6b6','#aebabe','#cbd7cc','#e3cfa7'],false),
+    pal:{low:[.42,.48,.24],mid:[.71,.52,.29],high:[.74,.55,.33],rock:[.52,.35,.23]},
+    height:ruinY,
+    tint:function(e,ny,x,z,rgb){
+      var n=groundRange(x,z,110), wall=bSmooth(.94,.53,ny);
+      var m=clamp(bSmooth(RUIN_WATER-12,RUIN_WATER+3,e)*(1-bSmooth(RUIN_WATER+7,RUIN_WATER+37,e)));
+      var rock=rgbmix([.44,.29,.19],[.71,.52,.31],clamp(.55+n*.37+wall*.16));
+      return rgbmix(rock,[.33+n*.095,.40+n*.080,.22+n*.055],m*.67);
+    },
+    build:ruinBuild
+  };
+
+  // BASALT GORGE
+  var GORGE_WATER=9;
+  function gorgeX(z){return 202*Math.sin(z/730+.5)+108*Math.sin((z+820)/1570);}
+  function gorgeWidth(z){return 101+48*bNoise(2.1,z/625,7783)+34*Math.sin(z/610);}
+  function gorgeY(x,z){
+    var xx=x-gorgeX(z), d=Math.abs(xx), width=gorgeWidth(z);
+    var floor=-16+4.5*groundRange(x,z,162)+3*Math.sin(z/300);
+    var bank=43*bSmooth(width*.48,width*.90,d);
+    var cliff=210*bSmooth(width*.92,width*1.45,d);
+    var rim=102*bSmooth(width*1.25,width*2.60,d);
+    var split=17*Math.sin(z*.064+Math.sign(xx)*.72)*bSmooth(width*.95,width*1.4,d)*(1-bSmooth(width*1.7,width*3.20,d));
+    var upland=(37+55*groundRange(x,z,428))*bSmooth(width*4,width*8,d);
+    return floor+bank+cliff+rim+split+upland;
+  }
+  function fallMaterial(){
+    var m=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,transparent:true,depthWrite:false});
+    m.customProgramCacheKey=function(){return 'dfr-earth-basalt-waterfall-v1';};
+    m.onBeforeCompile=function(sh){
+      sh.uniforms.earthFallTime=remasterTime;
+      sh.vertexShader='varying vec2 vEarthFall;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nvEarthFall=uv;');
+      sh.fragmentShader='varying vec2 vEarthFall;uniform float earthFallTime;\n'+sh.fragmentShader.replace('#include <color_fragment>',[
+        '#include <color_fragment>','vec2 q=vEarthFall;',
+        'float tm=earthFallTime;',
+        'float streak=.60+.23*sin(q.x*58.0+sin(q.y*13.0-tm*.7))+.14*sin(q.x*99.0+q.y*20.0+tm*1.8);',
+        'float rush=.44+.34*sin(q.y*52.0+tm*7.5+q.x*32.5)+.22*sin(q.y*110.0+tm*10.9+q.x*41.7);',
+        'float edge=smoothstep(0.,.17,q.x)*(1.-smoothstep(.82,1.,q.x));',
+        'float endFade=smoothstep(0.,.046,q.y)*(1.-smoothstep(.90,1.,q.y));',
+        'diffuseColor.rgb=mix(vec3(.33,.54,.58),vec3(.83,.92,.93),clamp(.38+rush*.37+q.y*.19,0.,1.));',
+        'diffuseColor.a=edge*endFade*clamp(streak+.37*rush,0.,.91);'
+      ].join('\n'));
+    };
+    return m;
+  }
+  function gorgeBuild(group){
+    var R=mulberry32(206304), columns=[],sideRocks=[], moss=[], rapids=[], falls=[];
+    var zsites=[-2730,-1440,-150,1100,2200];
+    zsites.forEach(function(z,i){
+      var x=gorgeX(z), rise=77+(i%3)*13, width=gorgeWidth(z);
+      if(i!==3)rockyArch(group,x,28+i*4,z,width*2.4+15,rise,17+(i%3)*2,21+i*2,
+          .10*Math.sin(z/320),'basalt',87199+i,[[.145,.16,.167],[.31,.34,.33]]);
+    });
+    var coSites=IS_TOUCH_DEV?400:710;
+    for(var j=0;j<coSites;j++){
+      var z=-3295+6590*R(), center=gorgeX(z), side=R()<.5?-1:1,width=gorgeWidth(z);
+      var dx=(.93+.66*Math.pow(R(),1.2))*width, x=center+side*dx;
+      var h=14+44*Math.pow(R(),1.31), y=gorgeY(x,z)-Math.min(15,h*.25);
+      var w=7+10*R(), gray=.29+.24*R();
+      boxPush(columns,x,y+h*.4,z,w,h,w*1.07,[gray*.78,gray*.82,gray*.84],R()*.73,false);
+      if(R()<.45)boxPush(moss,x-side*w*.33,y+.78*h,z,w*1.21,2.3+R()*4.5,w*1.39,
+           rgbmix([.18,.25,.067],[.37,.45,.13],R()),R()*6.28,false);
+    }
+    for(var j=0;j<(IS_TOUCH_DEV?128:245);j++){
+      var z=-3280+6560*R(), center=gorgeX(z), side=R()<.5?-1:1;
+      var x=center+side*gorgeWidth(z)*(.27+.70*R()), y=gorgeY(x,z), w=3+12*R();
+      var shade=rgbmix([.13,.15,.16],[.33,.36,.34],R());
+      boxPush(sideRocks,x,y+w*.42,z,w*1.2,w*.76,w*1.43,shade,R()*6.28,false);
+      if(R()<.24&&y>GORGE_WATER-6)boxPush(moss,x,y+w*.79,z,w*.99,2.2,w*1.43,[.25,.33,.10],R()*6.28,false);
+      if(y<GORGE_WATER-1&&R()<.51)boxPush(rapids,x,GORGE_WATER+.17,z,.4+4.1*R(),.11,3.6+7.5*R(),
+        rgbmix([.26,.52,.53],[.64,.79,.80],.39+R()*.6),Math.sin(z/340)*.6,false);
+    }
+    var foamMaterial=new THREE.MeshBasicMaterial({color:0xffffff, transparent:true,opacity:.62,depthWrite:false});
+    var basalt=stoneMaterial('basalt'), green=stoneMaterial('sandstone');
+    instBlocks(group,columns,basalt,new THREE.CylinderGeometry(.44,.51,1,6,1));
+    instBlocks(group,sideRocks,basalt,new THREE.DodecahedronGeometry(.62,0));
+    instBlocks(group,moss,green,new THREE.DodecahedronGeometry(.59,0));
+    instBlocks(group,rapids,foamMaterial,new THREE.BoxGeometry(1,1,1));
+    var fallMat=fallMaterial();
+    [
+      [-2490,1,29],[-1730,-1,20],[-665,1,34],[345,-1,24],[1740,1,36],[2450,-1,29]
+    ].forEach(function(a,i){
+      var z=a[0], side=a[1], width=a[2];
+      var x=gorgeX(z)+side*gorgeWidth(z)*1.31;
+      var y=gorgeY(x,z)+7, low=GORGE_WATER+.4, delta=y-low;
+      var boards=IS_TOUCH_DEV?2:3;
+      for(var c=0;c<boards;c++){
+        var g=new THREE.PlaneGeometry(width*(.81+c*.15),delta*(1.04-c*.13),1,6);
+        var pos=g.attributes.position;
+        for(var n=0;n<pos.count;n++){
+          var t=1-(pos.getY(n)/delta+.5), xx=pos.getX(n);
+          // A sheet bends outward into the gorge as the water leaves the lip.
+          pos.setXYZ(n,x-side*(3+t*t*(26+c*8))+Math.sin(t*19.7+xx*.63)*1.6,
+            pos.getY(n)+(y+low)*.5-c*4,z+xx+c*4.2);
+        }
+        pos.needsUpdate=true;g.computeVertexNormals();group.add(new THREE.Mesh(g,fallMat));
+      }
+    });
+  }
+  XW['basalt-gorge']={
+    name:'Basalt Gorge',icon:'🌊',seed:445136,base:'rivers',
+    spawn:[gorgeX(-3040)+gorgeWidth(-3040)*.96,-3040],look:[gorgeX(-2730),-2730],
+    trees:96,rocks:99,water:GORGE_WATER,waterColor:0x426b71,
+    description:'Skim rapids between black basalt columns, waterfalls and moss-covered natural bridges.',
+    env:{sky:['#365571','#628293','#a6b6bc','#b9bfc7','#c7cbd1'],fog:0x9cabb0,fogNear:320,fogFar:1380,
+      sun:0xeaf5fc,hemiSky:0xe2ecfa,hemiGround:0x718278,apron:0x4b5a52},
+    pal:{low:[.29,.36,.31],mid:[.25,.28,.273],high:[.33,.39,.32],rock:[.21,.23,.25]},
+    height:gorgeY,
+    tint:function(e,ny,x,z,rgb){
+      var n=groundRange(x,z,100), a=bNoise(x/126,z/157,8588), sl=bSmooth(.89,.56,ny);
+      var moss=bSmooth(.36,.73,a)*bSmooth(.45,.83,ny)*(1-bSmooth(290,412,e));
+      var strata=.56+.14*Math.sin(e*.11+z*.009)+.25*n;
+      var gray=rgbmix([.156,.176,.179],[.36,.395,.392],clamp(strata-sl*.09));
+      return rgbmix(gray,[.29+n*.10,.385+n*.15,.155+n*.07],moss*.85);
+    },
+    build:gorgeBuild
+  };
+})();
+
+// Three self-contained Explore biomes, tuned in world studs.
+(function(){
+  var tau=Math.PI*2;
+  function bell(x){return Math.exp(-x*x);}
+  function V(x,y,z){return new THREE.Vector3(x,y,z);}
+  function dims(x,y,z,w,h,d,a){if(typeof xObBox==='function')xObBox(x,y,z,w,h,d,a||0);}
+  function between(a,b,rw,rh){
+    var dx=b.x-a.x, dz=b.z-a.z, len=Math.hypot(dx,dz);
+    dims((a.x+b.x)*.5,(a.y+b.y)*.5,(a.z+b.z)*.5,rw,rh,Math.max(rw,len+rw*.5),Math.atan2(dx,dz));
+  }
+  function skin(mode){
+    var mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+    mat.customProgramCacheKey=function(){return 'dfr-wet-surface-'+mode;};
+    mat.onBeforeCompile=function(s){
+      s.vertexShader='varying vec3 wetP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwetP=position;');
+      s.fragmentShader='varying vec3 wetP;\nfloat wetHash(vec3 q){vec3 u=fract(q*.1031);u+=dot(u,u.yzx+33.33);return fract((u.x+u.y)*u.z);}\n'+
+        'float wetNoise(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(mix(wetHash(i),wetHash(i+vec3(1,0,0)),f.x),mix(wetHash(i+vec3(0,1,0)),wetHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(wetHash(i+vec3(0,0,1)),wetHash(i+vec3(1,0,1)),f.x),mix(wetHash(i+vec3(0,1,1)),wetHash(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'+s.fragmentShader.replace('#include <color_fragment>',[
+          '#include <color_fragment>','vec3 q=wetP;',
+          'float t=wetNoise(q*.13), c=wetNoise(q*.039);',
+          mode==='wood' ? 'float grain=wetNoise(q*vec3(.62,.044,.65));float furrow=smoothstep(.45,.74,grain)*(.54+.46*t);float v=.74+.35*c+.16*t-.28*furrow;' :
+          mode==='leaf' ? 'float v=.72+.32*c+.24*t;' :
+          'float strata=sin(q.y*.123+3.25*c);float fissure=smoothstep(.5,.72,wetNoise(q*vec3(.24,.048,.24)));float v=.77+.38*c+.24*t+.11*strata-.23*fissure;',
+          'diffuseColor.rgb*=v;'
+        ].join('\n'));
+    };
+    return mat;
+  }
+  // Shared triangulated builders: taper varies around a transported tube, and
+  // all trunk / rock / foliage geometry is batched by material.
+  function Batch(){this.p=[];this.c=[];this.i=[];}
+  Batch.prototype.vertex=function(p,c){var i=this.p.length/3;this.p.push(p.x,p.y,p.z);this.c.push(c[0],c[1],c[2]);return i;};
+  Batch.prototype.tri=function(a,b,c,ca,cb,cc){
+    var n=this.vertex(a,ca);this.vertex(b,cb||ca);this.vertex(c,cc||ca);this.i.push(n,n+1,n+2);
+  };
+  Batch.prototype.mesh=function(group,material){
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.setIndex(this.i);
+    g.computeVertexNormals();group.add(new THREE.Mesh(g,material));
+  };
+  function tube(batch,steps,rr,sides,count,getColor,seed,sharp){
+    var curve=new THREE.CatmullRomCurve3(steps),start=batch.p.length/3, axis=null;
+    for(var k=0;k<=count;k++){
+      var t=k/count,p=curve.getPoint(t),d=curve.getTangent(t).normalize();
+      if(!axis)axis=d.clone().cross(Math.abs(d.y)<.86?V(0,1,0):V(0,0,1)).normalize();
+      else axis=axis.clone().addScaledVector(d,-axis.dot(d)).normalize();
+      if(axis.lengthSq()<.1)axis=d.clone().cross(V(1,0,0)).normalize();
+      var b=d.clone().cross(axis).normalize(),u=t*(rr.length-1),seg=Math.min(rr.length-2,Math.floor(u)),r=rr[seg]+(rr[seg+1]-rr[seg])*(u-seg);
+      for(var j=0;j<sides;j++){
+        var a=j/sides*tau,w=1+.09*Math.sin(a*3+seed+t*2.0)+sharp*Math.sin(a*5-seed+t*4.6);
+        var v=p.clone().addScaledVector(axis,Math.cos(a)*r*w).addScaledVector(b,Math.sin(a)*r*w);
+        batch.vertex(v,getColor(v,k,j));
+        if(k<count){var m=start+k*sides+j,n=start+k*sides+(j+1)%sides;batch.i.push(m,n,n+sides,m,n+sides,m+sides);}
+      }
+    }
+  }
+  function leaf(batch,p,a,l,w,c,y){
+    var dx=Math.cos(a),dz=Math.sin(a),mid=V(p.x+dx*l*.47,p.y+l*.15,p.z+dz*l*.47);
+    var b=V(mid.x-dz*w,mid.y-l*.07,mid.z+dx*w),d=V(mid.x+dz*w,mid.y-l*.10,mid.z-dx*w);
+    var e=V(p.x+dx*l,p.y+l*y,p.z+dz*l);
+    batch.tri(p,b,mid,c);batch.tri(mid,b,e,c);batch.tri(p,mid,d,c);batch.tri(mid,e,d,c);
+  }
+  function rooted(x,z,e){return V(x,terrainH(x,z)+e,z);}
+  function mossRock(p,i,j){
+    var n=bNoise(p.x*.046+p.y*.007,p.z*.044,1930), moss=bSmooth(.39,.73,n)*bSmooth(0,40,p.y);
+    var v=.44+.27*n+.045*Math.sin(p.y*.09+j*.88);
+    return [v*(1-.52*moss),v*(.96-.24*moss),v*(.85-.57*moss)];
+  }
+  function graphite(p,i,j){
+    var n=bNoise(p.x*.057,p.z*.052+p.y*.006,2012), moss=bSmooth(.51,.76,n)*bSmooth(4,35,p.y);
+    var a=.23+.16*n+.042*Math.sin(p.y*.11+j);
+    return [a*(.95-.15*moss),a*(1.02+.32*moss),a*(1.01-.42*moss)];
+  }
+  function redwoodTrail(z){return 101*Math.sin((z-120)*.0028)+37*Math.sin(z*.0081);}
+  function redwoodHeight(x,z){
+    var d=Math.abs(x-redwoodTrail(z)), r=Math.hypot(x,z*.89), rim=bSmooth(580,3200,r);
+    var low=18+14*bFbm(x/449,z/510,1907)+8*bFbm(x/136,z/147,1908);
+    var ridge=rim*(185+258*bFbm(x/950,z/1000,1908)+75*Math.sin(z*.004));
+    var bluff=143*bell((x+1300)/460)*bell((z-390)/1450)+115*bell((x-1140)/500)*bell((z+810)/1300);
+    var t=(1-bSmooth(16,112,d))*bSmooth(1680,840,Math.abs(z));
+    return (low+ridge+bluff)*(1-t)+(21+2.3*Math.sin(z*.005))*t;
+  }
+  function warmForest(p,k,j){
+    var n=.72+.20*bNoise(p.x*.18,p.z*.14+p.y*.015,1904)+.15*Math.sin(j*2.1+k*.35);
+    var moss=(1-bSmooth(0,58,p.y))*bSmooth(.43,.65,bNoise(p.x*.11,p.z*.11,1905));
+    return [.39*n-.115*moss,.222*n+.014*moss,.129*n-.009*moss];
+  }
+  function buildRedwood(group){
+    var wood=new Batch(),fol=new Batch(),rng=mulberry32(190612),touch=IS_TOUCH_DEV;
+    function tree(x,z,h,r,ang,close){
+      var b=terrainH(x,z),dx=Math.cos(ang),dz=Math.sin(ang),lt=close?1:.67;
+      function pt(y,f){return V(x+dx*h*f,b+h*y,z+dz*h*f);}
+      var t=pt(1,.048);
+      tube(wood,[pt(-.015,0),pt(.09,.001),pt(.48,.022),pt(.78,.038),t],
+        [r*1.52,r*.96,r*.69,r*.38,r*.072],touch?7:9,close?10:6,warmForest,ang,.13);
+      if(Math.abs(z)<1240&&Math.abs(x)<1150)dims(x,b+h*.47,z,r*1.84,h*.96,r*1.84);
+      for(var j=0;j<(close?4:2);j++){
+        var a=ang+j*tau*.31;
+        if(close&&j<3){
+          var u=V(x+Math.cos(a)*r*4.5,terrainH(x+Math.cos(a)*r*4.5,z+Math.sin(a)*r*4.5)-.7,z+Math.sin(a)*r*4.5);
+          tube(wood,[pt(.041,0),pt(.014,.007),u],[r*.50,r*.33,r*.07],5,5,warmForest,a,.11);
+        }
+        var n=3+j, y=.61+j*.084;
+        for(var k=0;k<n;k++){
+          var q=a+k*tau/n,reach=(h*.145+h*.14*rng())*(1-j*.14)*lt;
+          var a0=pt(y,.035),a1=V(a0.x+Math.cos(q)*reach,a0.y+h*.028,a0.z+Math.sin(q)*reach);
+          if(close&&k%2===0)tube(wood,[a0,a1],[r*.16,r*.025],4,2,warmForest,q,.09);
+          var cl=.72+.31*rng(), green=[.115*cl,.242*cl,.086*cl];
+          leaf(fol,a0,q,reach,reach*.33,green,.12);
+          leaf(fol,a0,q-.39,reach*.75,reach*.17,green,-.025);
+          if(close)leaf(fol,a1,q+.78,reach*.43,reach*.13,green,-.13);
+        }
+      }
+    }
+    // The accessible near forest is purpose placed; background forest uses clustered seed scatter.
+    for(var j=0;j<49;j++){
+      var z=-575+j*23.5+8*rng(), q=redwoodTrail(z);
+      tree(q+(j%2===0?1:-1)*(33+124*Math.pow(rng(),1.7)),z,137+154*rng(),4.5+7.4*rng(),rng()*tau,true);
+    }
+    var spots=[];for(var k=0;k<(touch?470:745);k++){
+      var x=(rng()-.5)*6870,z=(rng()-.5)*6870,d=Math.abs(x-redwoodTrail(z));
+      if(d<131&&Math.abs(z)<800||bNoise(x/590,z/570,1919)<.31)continue;
+      var near=false;for(var si=0;si<spots.length;si++){if(Math.hypot(x-spots[si][0],z-spots[si][1])<33){near=true;break;}}if(near)continue;
+      spots.push([x,z]);tree(x,z,84+169*rng(),3.5+6.8*rng(),rng()*tau,false);
+    }
+    // Traversable fallen trunk tunnel: center is raised by smaller supporting spurs.
+    var cross=redwoodTrail(86),a=rooted(cross-85,78,12),b=rooted(cross-23,83,24),c=rooted(cross+25,91,30),d=rooted(cross+83,99,15);
+    tube(wood,[a,b,c,d],[10,9.7,8.9,6.2],10,18,warmForest,3.01,.13);
+    between(a,b,15,14);between(b,c,14.8,16);between(c,d,14,14);
+    tube(wood,[rooted(cross-56,85,-2),rooted(cross-46,84,21)],[7,5],7,6,warmForest,1.05,.08);
+    tube(wood,[rooted(cross+56,97,-3),rooted(cross+51,95,19)],[7.7,5.5],7,6,warmForest,.98,.08);
+    for(var j=0;j<(touch?760:1260);j++){
+      var z=-600+rng()*1170, x=redwoodTrail(z)+(j%2?1:-1)*(13+126*Math.pow(rng(),2.0));
+      var p=rooted(x,z,.45), l=2.3+7*rng(), a=rng()*tau;
+      for(var n=0;n<4;n++)leaf(fol,p,a+n*tau/4,l*(.82+.27*rng()),l*.14,[.094,.249+.12*rng(),.073],.27+.08*rng());
+    }
+    wood.mesh(group,skin('wood'));fol.mesh(group,skin('leaf'));
+  }
+  XW['redwood-basin']={name:'Redwood Basin',icon:'🌲',seed:1907,base:'forest',trees:0,rocks:170,
+    spawn:[redwoodTrail(555),555],look:[redwoodTrail(86),86],
+    env:{sky:['#516a7e','#82989b','#bcc6ac','#d7cda8','#d1ba89'],fog:0xa5b5a1,fogNear:260,fogFar:1260,sun:0xffdb95,hemiSky:0xe3edd7,hemiGround:0x51704d,apron:0x3c6443},
+    pal:{low:[.137,.213,.085],mid:[.126,.183,.078],high:[.211,.25,.124],rock:[.328,.317,.246]},
+    height:redwoodHeight,build:buildRedwood,
+    tint:function(e,ny,x,z,rgb){
+      var d=Math.abs(x-redwoodTrail(z)+4*bFbm(x/42,z/52,1909)),p=(1-bSmooth(7,22,d))*bSmooth(1000,605,Math.abs(z)),
+        n=bNoise(x*.049,z*.037,1925);
+      for(var j=0;j<3;j++) rgb[j]=rgb[j]*(1-p*.87)+[.36,.245,.145][j]*(.72+n*.39)*p*.87;
+      return rgb;
+    },
+    description:'Thread ancient trunks and fly beneath a suspended fallen redwood.'};
+
+  // Hand-authored sea-stack groups support the primary limestone arch,
+  // leaving turquoise corridors and water views between them.
+  var karstIslands=[
+    [-250,60,260,420], [245,-105,295,490], [-495,-660,230,355], [330,-755,209,490],
+    [-95,-1280,130,250],[784,-1170,305,530],[-845,-1407,395,590],[1075,-230,340,470],
+    [1450,-1720,475,720],[-1260,465,385,555],[-1830,-870,360,620],[1250,1040,480,580],
+    [-2050,-2180,510,755],[120,-2350,255,515],[-1015,1800,540,570],[1860,1660,545,680],
+    [165,1980,310,350],[-1765,890,360,450],[2050,-610,475,700],[-2100,2100,545,635]
+  ];
+  function karstHeight(x,z){
+    var base=-57+15*bFbm(x/515,z/544,1931), h=base;
+    for(var j=0;j<karstIslands.length;j++){
+      var k=karstIslands[j], dx=(x-k[0])/k[2], dz=(z-k[1])/(k[2]*(.91+j%3*.14));
+      if(Math.abs(dx)>1.43||Math.abs(dz)>1.43)continue;
+      var a=Math.atan2(dz,dx), r=Math.hypot(dx,dz)*(1+.10*Math.cos(a*5+j)+.06*Math.cos(a*9-j));
+      var f=1-bSmooth(.34,1.06,r);
+      var peak=base+k[3]*Math.pow(f,1.53)*(1+.12*bFbm(x/190,z/170,1937+j));
+      h=Math.max(h,peak);
+    }
+    // Tidal cuts leave real, wide water corridors underneath both arches.
+    var center=-11-98*bell((z+700)/425), corridor=Math.abs(x-center);
+    var deep=(1-bSmooth(32,93,corridor))*bSmooth(552,350,z)*bSmooth(-1010,-850,z);
+    h=h*(1-deep)+base*deep;
+    var shore=(1-bSmooth(49,200,Math.hypot(x-24,z-680)));
+    return h*(1-shore)+shore*(12+5*bNoise(x/71,z/90,1938));
+  }
+  function archStone(batch,points,r,startSolid,style){
+    tube(batch,points,r,12,30,style,startSolid,.18);
+    for(var j=0;j<points.length-1;j++){
+      var a=points[j],b=points[j+1],q=Math.min(r[j],r[j+1]);
+      between(a,b,q*1.41,q*1.48);
+    }
+  }
+  function buildKarst(group){
+    var stone=new Batch(),leafy=new Batch(),rng=mulberry32(199202);
+    // Single sloping arc; its independently rendered towers leave a true opening.
+    var arc=[V(-177,108,4),V(-133,129,-6),V(-91,168,-14),V(-21,190,-25),
+      V(57,185,-32),V(104,148,-43),V(159,113,-59),V(212,92,-75)];
+    archStone(stone,arc,[47,41,32,26,30,31,46,54],.8,mossRock);
+    archStone(stone,[V(-278,126,-600),V(-223,150,-628),V(-175,214,-658),V(-119,226,-678),
+      V(-67,209,-704),V(-30,161,-721),V(51,94,-750)],[38,28,24,23,22,29,42],2.1,mossRock);
+    for(var h=0;h<31;h++){
+      var k=karstIslands[h%karstIslands.length],a=rng()*tau, d=.72+rng()*.24;
+      var x=k[0]+Math.cos(a)*k[2]*d,z=k[1]+Math.sin(a)*k[2]*d,rad=12+25*rng();
+      var standing=terrainH(x,z), rise=36+91*rng();
+      if(standing< -14)continue;
+      tube(stone,[V(x,standing-14,z),V(x+5,standing+rise*.28,z-3),V(x+4,standing+rise*.76,z+4),V(x-3,standing+rise,z+6)],
+        [rad,rad*.92,rad*.50,rad*.11],8,7,mossRock,a,.16);
+      if(Math.abs(x)<820&&Math.abs(z)<1050)dims(x,standing+rise*.36,z,rad*1.5,rise*.68,rad*1.5);
+    }
+    for(var j=0;j<390;j++){
+      var k=karstIslands[j%karstIslands.length],a=rng()*tau,r=Math.sqrt(rng())*k[2]*.79;
+      var x=k[0]+Math.cos(a)*r,z=k[1]+Math.sin(a)*r;
+      var y=terrainH(x,z);if(y<9||Math.abs(terrainH(x+9,z)-y)>10)continue;
+      var p=V(x,y+2,z),l=4+11*rng();for(var u=0;u<4;u++)leaf(leafy,p,a+u*tau/4,l,l*.25,[.115,.258+.12*rng(),.084],.23);
+    }
+    stone.mesh(group,skin('stone'));leafy.mesh(group,skin('leaf'));
+  }
+  XW['karst-coast']={name:'Karst Coast',icon:'🏝️',seed:1931,base:'island',trees:220,rocks:64,foliage:'palm',
+    spawn:[24,680],look:[-13,-25],
+    env:{sky:['#42779f','#86aec7','#c9ded9','#d6e3d0','#e0ceaa'],fog:0xb7d3d2,fogNear:400,fogFar:1800,sun:0xffe7ae,hemiSky:0xd9f5fe,hemiGround:0x5f9275,apron:0x416e69},
+    pal:{low:[.375,.397,.308],mid:[.29,.338,.235],high:[.25,.354,.173],rock:[.40,.406,.367]},
+    water:0,waterColor:0x3ebfaf,height:karstHeight,build:buildKarst,
+    tint:function(e,ny,x,z,rgb){
+      var n=bNoise(x*.032,z*.034,1948), v=bSmooth(.4,.9,ny),a=.29+n*.16;
+      return [rgb[0]*.65+a*.35,rgb[1]*.61+(a+.055*v)*.39,rgb[2]*.66+(a-.038)*.34];
+    },
+    description:'Skim a bright turquoise channel and thread a split limestone sea arch.'};
+
+  function megaRiver(z){return 118*Math.sin(z*.0028)+72*Math.sin(z*.00112-.6);}
+  function megaHeight(x,z){
+    var c=megaRiver(z),d=Math.abs(x-c), n=bFbm(x/315,z/396,2051);
+    var w=280+63*Math.sin(z*.0019)+41*Math.sin(z*.0045-2.55);
+    var bed=-27+8*n+9*Math.sin(z*.0024);
+    var cliff=bSmooth(w+18,w+219,d), high=264+108*Math.sin(z*.00155+.3)+123*bFbm(x/702,z/655,2053);
+    var side=bSmooth(w+170,w+946,d)*(121+143*bFbm(x/961,z/829,2056));
+    var basalt=1-bSmooth(w,w+119,d), ridges=(bNoise(x/58,z/61,2059)-.5)*42;
+    var ledge=(bSmooth(84,199,d)-bSmooth(211,307,d))*32;
+    var h=bed+cliff*high+side+ledge+ridges*(.2+.8*cliff);
+    var sp=1-bSmooth(21,129,Math.hypot(x+154,z-585));
+    return h*(1-sp)+sp*14;
+  }
+  function chute(group,spec){
+    var pos=[],uv=[],ind=[],rows=32,cols=8;
+    for(var i=0;i<=rows;i++)for(var j=0;j<=cols;j++){
+      var t=i/rows,u=j/cols,w=(u-.5)*2, c=spec(t);
+      pos.push(c[0]+w*c[3],c[1]-.65*bell(w/.62),c[2]+2.2*Math.sin(t*7.1+u*9.2));
+      uv.push(u,t);
+      if(i<rows&&j<cols){var m=i*(cols+1)+j;ind.push(m,m+1,m+cols+2,m,m+cols+2,m+cols+1);}
+    }
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);
+    var m=new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,fog:true,
+      uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{wetClock:{value:0}}]),
+      vertexShader:[
+        '#include <fog_pars_vertex>','varying vec2 cascadeUV;',
+        'void main(){cascadeUV=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;',
+        '#include <fog_vertex>','}'
+      ].join('\n'),
+      fragmentShader:[
+        '#include <fog_pars_fragment>','varying vec2 cascadeUV;uniform float wetClock;',
+        'float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+        'float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}',
+        'void main(){vec2 p=cascadeUV;float b=noise(vec2(p.x*28.,p.y*7.-wetClock*1.48));',
+        'float wave=noise(vec2(p.x*12.+b*.35,p.y*14.-wetClock*1.95));',
+        'float rim=smoothstep(.0,.14,p.x)*(1.-smoothstep(.86,1.,p.x));',
+        'float air=clamp(dot(vec2(b,wave),vec2(.63,.66)),0.,1.);',
+        'vec3 c=mix(vec3(.31,.60,.62),vec3(.91,.98,.98),air);',
+        'gl_FragColor=vec4(c,rim*(.29+.63*air));','#include <fog_fragment>','}'
+      ].join('\n')});
+    m.uniforms.wetClock=remasterTime;group.add(new THREE.Mesh(g,m));
+  }
+  function buildMegafalls(group){
+    var rock=new Batch(),fern=new Batch(),rng=mulberry32(20519);
+    // Basalt crest and side buttresses define the undercut span and keep
+    // the passage behind its east curtain physically open.
+    var arch=[V(-235,48,37),V(-174,92,39),V(-121,130,40),V(-29,155,41),V(84,139,38),V(153,96,35),V(242,47,34)];
+    archStone(rock,arch,[53,39,29,22,27,36,47],2.14,graphite);
+    for(var j=0;j<133;j++){
+      var z=-1730+rng()*3340,x=megaRiver(z)+(j%2?1:-1)*(247+232*rng());
+      var y=terrainH(x,z),rad=14+27*rng(),h=26+102*rng();
+      if(y<12)continue;
+      tube(rock,[V(x,y-10,z),V(x+5,y+h*.28,z+5),V(x+7,y+h*.76,z+6),V(x+1,y+h,z)],
+        [rad,rad*.93,rad*.73,rad*.37],6,5,graphite,.88+j,.084);
+      if(Math.abs(z)<550&&Math.abs(x)<455)dims(x,y+h*.36,z,rad*1.52,h*.80,rad*1.52);
+    }
+    for(var k=0;k<365;k++){
+      var z=-950+1900*rng(),x=megaRiver(z)+(k%2?1:-1)*(162+225*rng()),y=terrainH(x,z);
+      if(y<5||Math.abs(terrainH(x+8,z)-y)>13)continue;
+      var p=V(x,y,.0+z),a=rng()*tau,l=4+7*rng();for(var s=0;s<4;s++)leaf(fern,p,a+s*tau/4,l,l*.16,[.13,.26+.11*rng(),.069],.11);
+    }
+    rock.mesh(group,skin('stone'));fern.mesh(group,skin('leaf'));
+    // The middle of this thin animated mesh has no collider. A 40-stud
+    // AGL pilot can cross behind it, toward the inside of the basalt span.
+    chute(group,function(t){
+      return [69+(t-.23)*19,153*(1-t)+3,47+90*Math.pow(t,1.88),27+11*t];
+    });
+    chute(group,function(t){
+      return [-58-83*t,179*(1-t)+1,-413+115*Math.pow(t,2),25+7*t];
+    });
+    chute(group,function(t){
+      return [174+25*t,204*(1-t)+2,-690+87*Math.pow(t,2),23+11*t];
+    });
+  }
+  XW['megafalls']={name:'Megafalls',icon:'🌊',seed:2051,base:'rivers',trees:145,rocks:92,foliage:'pine',
+    spawn:[-154,585],look:[-28,39],water:0,waterColor:0x499c9b,
+    env:{sky:['#506f86','#8c9bab','#c4cdca','#d9d8c3','#e5d3aa'],fog:0xb2c4be,fogNear:365,fogFar:1650,sun:0xffe8b7,hemiSky:0xd1e6ec,hemiGround:0x6b7b51,apron:0x546d5b},
+    pal:{low:[.16,.244,.104],mid:[.231,.285,.151],high:[.252,.328,.177],rock:[.28,.305,.302]},
+    height:megaHeight,build:buildMegafalls,
+    description:'Fly beneath the basalt bridge, then turn behind its free-hanging waterfall.'};
+}());
+
+// Glacier Labyrinth, Cloud Isles and Dawn Garden. A single reusable visual
+// material family generates weathered details from world coordinates.
+(function(){
+  var T=THREE, tau=Math.PI*2;
+  function clamp(t,l,h){return Math.max(l,Math.min(h,t));}
+  function mix(a,b,t){return a+(b-a)*t;}
+  function v(x,y,z){return new T.Vector3(x,y,z);}
+  function makeGeo(p,ix,uv,colors){
+    var g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    if(ix)g.setIndex(ix);
+    if(uv)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    if(colors)g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    g.computeVertexNormals();return g;
+  }
+  var noiseGL=[
+    'float xsh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}',
+    'float xsn(vec2 p){vec2 i=floor(p), f=fract(p);f=f*f*(3.-2.*f);return mix(mix(xsh(i),xsh(i+vec2(1.,0.)),f.x),mix(xsh(i+vec2(0.,1.)),xsh(i+vec2(1.,1.)),f.x),f.y);}'
+  ].join('\n');
+  function tex(mode, color, doubly){
+    var m=new T.MeshLambertMaterial({color:color,side:doubly?T.DoubleSide:T.FrontSide,vertexColors:mode==='isle'});
+    m.customProgramCacheKey=function(){return 'xsky-env-'+mode;};
+    var fx=mode==='ice'?[
+      'vec2 u=vec2(xw.z*.049+xw.x*.13,xw.y*.21+xw.x*.053);',
+      'float big=xsn(u*.43), thin=xsn(u*1.8);',
+      'float vein=1.-smoothstep(.02,.067,abs(xsn(u*.83+vec2(0.,2.4))-.51));',
+      'float fracture=vein*smoothstep(.43,.78,thin);',
+      'vec3 cold=mix(vec3(.39,.58,.78),vec3(.67,.87,.97),smoothstep(.17,.95,big));',
+      'diffuseColor.rgb*=cold*(.81+.26*thin);',
+      'diffuseColor.rgb+=vec3(.105,.17,.23)*fracture;'
+    ].join(' '):mode==='isle'?[
+      'float grain=xsn(xw.xz*.082+xw.y*.054);',
+      'float face=xsn(xw.xz*.038);',
+      'float strata=sin(xw.y*.117+face*4.2);',
+      'diffuseColor.rgb*=.70+.31*face+.16*grain+.064*strata;'
+    ].join(' '):[
+      'float grain=xsn(vec2(xw.x+xw.z*.55,xw.y+xw.z*.31)*.115);',
+      'float layer=sin(xw.y*.40+1.48*xsn(xw.xz*.069));',
+      'diffuseColor.rgb*=.84+.18*grain+.035*layer;'
+    ].join(' ');
+    m.onBeforeCompile=function(s){
+      s.vertexShader='varying vec3 xw;\n'+s.vertexShader.replace('#include <begin_vertex>',[
+        '#include <begin_vertex>',
+        'vec4 worldPoint=vec4(position,1.);',
+        '#ifdef USE_INSTANCING',
+        'worldPoint=instanceMatrix*worldPoint;',
+        '#endif',
+        'xw=(modelMatrix*worldPoint).xyz;'
+      ].join('\n'));
+      s.fragmentShader='varying vec3 xw;\n'+noiseGL+'\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+fx);
+    };
+    return m;
+  }
+  function mesh(g,m,geo,x,y,z,yaw){
+    var o=new T.Mesh(geo,m);o.position.set(x||0,y||0,z||0);o.rotation.y=yaw||0;g.add(o);return o;
+  }
+  function obj(x,y,z,sx,sy,sz,rx,ry,rz,c){return [x,y,z,sx,sy,sz,rx||0,ry||0,rz||0,c];}
+  function batch(g,geo,mat,objs){
+    if(!objs.length){geo.dispose();return null;}
+    var d=new T.Object3D(), m=new T.InstancedMesh(geo,mat,objs.length), c=new T.Color();
+    for(var i=0;i<objs.length;i++){
+      var o=objs[i];d.position.set(o[0],o[1],o[2]);d.scale.set(o[3],o[4],o[5]);d.rotation.set(o[6],o[7],o[8]);d.updateMatrix();
+      m.setMatrixAt(i,d.matrix);
+      if(o[9]!=null)m.setColorAt(i,c.set(o[9]));
+    }
+    m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;
+    // This bundled Three revision does not compute instancing bounds.
+    m.frustumCulled=false;
+    g.add(m);return m;
+  }
+  function obstacle(x,y,z,w,h,d,a){
+    if(typeof xObBox==='function') xObBox(x,y,z,w,h,d,a||0);
+  }
+
+  // GLACIER LABYRINTH. Wall profiles widen at the warm-air mouths and
+  // pinch inside; seams and fissures are painted in-world, not decals.
+  function glacierCenter(z){
+    return 85*Math.sin((z-575)/460)+30*Math.sin((z-575)/215);
+  }
+  function glacierFloor(z){return 32+15*Math.sin((z-110)/570)+6*Math.cos(z/225);}
+  function glacierHeight(x,z){
+    var dx=Math.abs(x-glacierCenter(z)), core=glacierFloor(z);
+    var shoulders=bSmooth(70,420,dx);
+    var side=118+119*(.5+bFbm(x/810,z/850,89225)*.5);
+    var peaks=350*Math.exp(-Math.pow((Math.abs(x)-975)/710,2)-Math.pow((z+1800)/2300,2));
+    var rough=28*bFbm(x/153,z/162,36133)+9*bNoise(x/67,z/57,8918);
+    return core+shoulders*(side+peaks+rough)+bSmooth(15,75,dx)*8*bFbm(x/164,z/143,8912);
+  }
+  var iceSections=[[520,-114,78,92],[ -292,-967,91,112],[-1105,-1710,73,89],[-1910,-2520,97,129]];
+  function glacierTube(group, mat, conf, section){
+    var z0=conf[0],z1=conf[1],w=conf[2],h=conf[3],seg=IS_TOUCH_DEV?17:23,ang=IS_TOUCH_DEV?20:27;
+    var p=[],ix=[];
+    // The exposed rim is the continuation of the tunnel wall, not a
+    // flat disc spanning the opening; each mouth stays fully flyable.
+    for(var skin=0;skin<2;skin++){
+      for(var j=0;j<=seg;j++){
+        var f=j/seg,z=mix(z0,z1,f),x=glacierCenter(z), y=glacierFloor(z);
+        for(var k=0;k<=ang;k++){
+          var t=k/ang*Math.PI;
+          var fleck=1+.085*Math.sin(t*7+f*15+section)+.058*Math.cos(t*13-f*18)+.043*Math.cos(t*21+f*34);
+          var bow=.77+.27*Math.sin(f*9+1.2)*Math.sin(f*7+.1)+.13*(1-Math.sin(f*Math.PI));
+          var xx=x+Math.cos(t)*w*fleck*bow, yy=y-5+Math.sin(t)*h*fleck*bow;
+          if(skin){xx+=Math.cos(t)*(25+10*Math.cos(f*10+t*19));yy+=Math.sin(t)*(24+10*Math.sin(f*14+t*17));}
+          p.push(xx,yy,z);
+        }
+      }
+    }
+    var off=(seg+1)*(ang+1);
+    function q(a,b,c,d){ix.push(a,b,d,b,c,d);}
+    for(var j2=0;j2<seg;j2++)for(var k2=0;k2<ang;k2++){
+      var a=j2*(ang+1)+k2,n=a+ang+1;
+      q(a,a+1,n+1,n);q(a+off,n+off,n+1+off,a+1+off);
+    }
+    for(var k3=0;k3<ang;k3++){
+      q(k3,k3+off,k3+1+off,k3+1);
+      var l=seg*(ang+1)+k3;
+      q(l,l+1,l+1+off,l+off);
+    }
+    mesh(group,mat,makeGeo(p,ix),0,0,0);
+    var step=39;
+    for(var oo=24;oo<z0-z1-20;oo+=step){
+      var f2=oo/(z0-z1),zz=z0-oo,xx=glacierCenter(zz),yy=glacierFloor(zz);
+      var bow2=.77+.27*Math.sin(f2*9+1.2)*Math.sin(f2*7+.1)+.13*(1-Math.sin(f2*Math.PI));
+      var radius=w*bow2,arch=h*bow2;
+      // Bounds cover the solid shoulders and crest; the middle 70+
+      // studs stays open for the drone and cameras.
+      obstacle(xx-radius*1.11,yy+16,zz,radius*.37,42,step+7);
+      obstacle(xx+radius*1.11,yy+16,zz,radius*.37,42,step+7);
+      obstacle(xx,yy+arch*1.12,zz,radius*.72,arch*.28,step+7);
+    }
+  }
+  function glacierBuild(g){
+    var ice=tex('ice',0x60a3c7,true);
+    iceSections.forEach(function(s,i){glacierTube(g,ice,s,i);});
+    var rnd=mulberry32(38443), blocks=[],icicles=[],bed=[];
+    var cobalt=[0x6297c9,0x86cbe4,0x4480ae,0x496ca1,0x6cbad2], count=IS_TOUCH_DEV?153:242;
+    for(var i=0;i<count;i++){
+      var z=820-rnd()*3510, c=glacierCenter(z),s=rnd()<.5?-1:1,x=c+s*(44+rnd()*345);
+      var h=4+Math.pow(rnd(),2.2)*48, w=4+rnd()*20;
+      blocks.push(obj(x,glacierHeight(x,z)+h*.28,z,w,h,w*(.75+rnd()*.45),.45*(rnd()-.5),rnd()*tau,.8*(rnd()-.5),cobalt[(rnd()*5)|0]));
+    }
+    for(var b=0;b<iceSections.length;b++){
+      var q=iceSections[b],pCount=IS_TOUCH_DEV?19:31;
+      for(var j=0;j<pCount;j++){
+        var f=rnd(),z2=mix(q[0]+12,q[1]-12,f),xx=glacierCenter(z2),yy=glacierFloor(z2);
+        var side=(rnd()<.5?-1:1)*(0.48+rnd()*.46),bow=.77+.27*Math.sin(f*9+1.2)*Math.sin(f*7+.1)+.13*(1-Math.sin(f*Math.PI));
+        var tall=2+rnd()*12;
+        icicles.push(obj(xx+side*q[2]*bow,yy+Math.sqrt(1-side*side)*q[3]*bow-tall*.22,z2,1.4+rnd()*2.1,tall,1.4+rnd()*2.1,Math.PI-.31+rnd()*.62,rnd()*tau,0,cobalt[(rnd()*5)|0]));
+      }
+    }
+    var floorMat=tex('ice',0x849fb6,true);
+    // Irregular melt band follows the same valley floor, not a painted lane.
+    for(var l=0;l<1;l++){
+      var p=[],ix=[];
+      for(var u=0;u<=85;u++){
+        var zz=640-u*39,cc=glacierCenter(zz),mid=14*Math.sin(zz/125)+7*bFbm(zz/91,2,2001),ww=19+11*Math.sin(zz/63)+9*bNoise(zz/25,23,6166);
+        for(var k=0;k<2;k++){
+          var x2=cc+mid+(k?ww:-ww);p.push(x2,glacierHeight(x2,zz)+.38,zz);
+        }
+        if(u){var n=u*2;ix.push(n-2,n,n-1,n-1,n,n+1);}
+      }
+      mesh(g,floorMat,makeGeo(p,ix),0,0,0);
+    }
+    batch(g,new T.IcosahedronGeometry(1,0),ice,blocks);
+    batch(g,new T.ConeGeometry(1,1,5),ice,icicles);
+  }
+  XW['glacier-labyrinth']={
+    name:'Glacier Labyrinth', icon:'🧊', seed:20270114, base:'ice',
+    spawn:[0,636],look:[-19,432],trees:0,rocks:94,foliage:'sparse',textureScale:.078,detail:.38,
+    env:{sky:['#49759c','#8daac7','#bacfde','#e3ecef','#eaedf0'],fog:0xb0c4d7,fogNear:465,fogFar:4180,sun:0xcce8f7,hemiSky:0xc5e0f0,hemiGround:0x456082,apron:0xaabed1},
+    pal:{low:[.43,.53,.68],mid:[.57,.67,.78],high:[.72,.79,.87],rock:[.23,.37,.55]},
+    height:glacierHeight,
+    tint:function(e,ny,x,z,rgb){
+      var d=Math.abs(x-glacierCenter(z)),f=1-bSmooth(18,105,d),n=bNoise(x/36,z/46,1532);
+      return [mix(rgb[0],.37+.14*n,.55*f),mix(rgb[1],.58+.11*n,.56*f),mix(rgb[2],.72+.12*n,.55*f)];
+    },
+    description:'Blue ice chambers and open skylights. Follow the icy valley through four cavern mouths.',
+    build:glacierBuild
+  };
+
+  // CLOUD ISLES. All caps and their invisible contact surface share
+  // exactly the same world-space function. Tapered undersides remain
+  // visible through clear gaps above the cloud deck.
+  var islands=[
+    [-155,620,260,760,370,17], [350,80,207,812,450,23],[-345,-300,257,832,520,37],
+    [180,-775,429,858,660,41], [842,-976,265,932,573,55],[-876,-1120,239,904,612,63],
+    [-364,-1510,345,1000,701,75], [362,-1830,280,1075,568,87], [1080,-1765,176,1122,422,94],
+    [60,-2380,343,1163,735,102], [-960,-2170,250,1061,682,113],
+    [1660,-2300,177,1250,660,126],[-1460,-2380,206,1115,552,137],
+    [657,-2945,274,1285,690,147]
+  ];
+  function islandRadius(t,a){
+    return a[2]*(.91+.117*Math.cos(t*3+a[5])+.064*Math.sin(t*7+a[5]*.31)+.040*Math.cos(t*11+a[5]*.47));
+  }
+  function topIsle(a,x,z){
+    var dx=x-a[0],dz=z-a[1],r=Math.hypot(dx,dz),theta=Math.atan2(dz,dx), f=r/islandRadius(theta,a);
+    if(f>1)return null;
+    return a[3]-18*f*f+bSmooth(.06,.75,f)*(13*bFbm(x/116,z/117,a[5]*15)+7*bNoise(x/32,z/35,a[5]*10));
+  }
+  function cloudHeight(x,z){
+    var top=-1180;
+    for(var i=0;i<islands.length;i++){var h=topIsle(islands[i],x,z);if(h!==null)top=Math.max(h,top);}
+    return top;
+  }
+  function cloudFloorAt(x,z,previousDroneY){
+    if(!Number.isFinite(previousDroneY))return cloudHeight(x,z);
+    var floor=-1180;
+    for(var i=0;i<islands.length;i++){
+      var cap=topIsle(islands[i],x,z);
+      if(cap!==null&&previousDroneY>=cap-.7)floor=Math.max(floor,cap);
+    }
+    return floor;
+  }
+  function cloudCap(g, mat, a){
+    var seg=IS_TOUCH_DEV?42:64,rings=6,p=[],ix=[],c=[],flag=[];
+    var colors=[[.19,.36,.076],[.28,.43,.118],[.23,.34,.155],[.285,.253,.190],[.235,.206,.183],[.147,.148,.152]];
+    // Top grid rings meet the silhouette and the tapered, tilted base.
+    for(var q=0;q<=rings+6;q++){
+      var f=q<=rings ? q/rings : [1.008,.90,.78,.62,.36,.07][q-rings-1];
+      var dark=q<=rings?0:[.05,.21,.39,.55,.77,1][q-rings-1];
+      var dy=q<=rings?0:a[4]*dark;
+      for(var j=0;j<=seg;j++){
+        var t=tau*j/seg,edge=islandRadius(t,a),r=edge*f;
+        var x=a[0]+Math.cos(t)*r,z=a[1]+Math.sin(t)*r;
+        if(q>rings){
+          var sharp=1+.138*Math.cos(t*9+dark*3)+.075*Math.sin(t*17+a[5]+dark*5);
+          x=a[0]+Math.cos(t)*r*sharp+dy*.119*Math.sin(a[5]);
+          z=a[1]+Math.sin(t)*r*sharp-dy*.098*Math.cos(a[5]);
+        }
+        var y=q<=rings ? (topIsle(a,x,z)===null?a[3]-19:topIsle(a,x,z))
+                        : a[3]-dy-27+(Math.sin(t*8+a[5])+Math.cos(t*13-dark))*a[4]*.056*(1-dark*.6);
+        p.push(x,y,z);
+        var n=bNoise(x/52,z/52,a[5]), pal=q<=rings?(q>=rings-1?2:(n>.52?0:1)):(dark>.65?5:dark>.23?4:3);
+        var rcol=colors[pal], tint=.72+.52*n;
+        c.push(rcol[0]*tint,rcol[1]*tint,rcol[2]*tint);
+        if(q&&j){var id=q*(seg+1)+j;ix.push(id-seg-2,id-1,id-seg-1,id-1,id,id-seg-1);}
+      }
+    }
+    mesh(g,mat,makeGeo(p,ix,null,c));
+  }
+  function vaporMat(kind){
+    var m=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,transparent:kind==='fall',depthWrite:kind!=='fall'});
+    m.customProgramCacheKey=function(){return 'xsky-vapor-'+kind;};
+    m.onBeforeCompile=function(s){
+      s.uniforms.cloudClock=remasterTime;
+      s.vertexShader='varying vec3 sw;varying vec2 st;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsw=(modelMatrix*vec4(position,1.)).xyz;st=uv;');
+      s.fragmentShader='varying vec3 sw;varying vec2 st;uniform float cloudClock;\n'+noiseGL+'\n'+s.fragmentShader.replace('#include <color_fragment>',kind==='fall'?[
+         '#include <color_fragment>',
+         'float d=min(st.x,1.-st.x);float col=xsn(vec2(st.x*19.,st.y*2.+cloudClock*2.));',
+         'float str=xsn(vec2(st.x*31.,st.y*1.14+cloudClock*1.59));',
+         'diffuseColor.rgb=mix(vec3(.45,.72,.87),vec3(.93,.99,1.),.30+.49*col+.21*str);',
+         'diffuseColor.a*=smoothstep(.01,.24,d)*smoothstep(.027,.20,st.y)*.75;'
+      ].join('\n'):[
+         '#include <color_fragment>',
+         'vec2 q=sw.xz*.0045+vec2(cloudClock*.017,-cloudClock*.009);',
+         'float fb=xsn(q*.568)+.43*xsn(q*1.25)+.24*xsn(q*2.8);',
+         'float bright=smoothstep(.48,1.14,fb);',
+         'float bump=smoothstep(.37,.92,xsn(q+.19)-.5*xsn(q-.17)+.44);',
+         'diffuseColor.rgb=mix(vec3(.55,.69,.84),vec3(.97,.98,1.),mix(bright,bump*bright,.34));'
+      ].join('\n'));
+    };
+    return m;
+  }
+  function falls(g,m,x,y,z,outX,outZ,length,w){
+    var p=[],ix=[],uv=[];
+    for(var r=0;r<=12;r++){
+      var f=r/12,u=Math.pow(f,.65);
+      for(var i=0;i<=8;i++){
+        var k=i/8-.5;
+        p.push(x+outX*(u*29)+outZ*k*w*(1+f*.4),y-f*length+1.4*Math.cos(i*1.78+f*4),z+outZ*(u*29)-outX*k*w*(1+f*.4));
+        uv.push(i/8,1-f);
+        if(r&&i){var j=r*9+i;ix.push(j-10,j-9,j-1,j-9,j,j-1);}
+      }
+    }
+    mesh(g,m,makeGeo(p,ix,uv),0,0,0).renderOrder=5;
+  }
+  function cloudBuild(g){
+    var mat=tex('isle',0xffffff,true), rnd=mulberry32(303193), trunks=[],trees=[],stones=[];
+    var fallsMat=vaporMat('fall');
+    islands.forEach(function(a,k){
+      cloudCap(g,mat,a);
+      // Four inset tiers fall entirely inside the taper. Unlike
+      // the heightfield floor, these are solid from every direction.
+      var hull=[[.16,.21,.72],[.36,.21,.59],[.56,.205,.43],[.75,.19,.28]];
+      hull.forEach(function(t){
+        var drop=t[0]*a[4], w=t[2]*a[2];
+        obstacle(a[0]+drop*.119*Math.sin(a[5]),a[3]-drop-22,
+          a[1]-drop*.098*Math.cos(a[5]),w,t[1]*a[4],w,.28*Math.sin(a[5]));
+      });
+      var count=(IS_TOUCH_DEV?13:20)+(a[2]>300?12:0);
+      for(var i=0;i<count;i++){
+        var ang=rnd()*tau,r=Math.sqrt(rnd())*a[2]*.66,x=a[0]+r*Math.cos(ang),z=a[1]+r*Math.sin(ang), y=topIsle(a,x,z);
+        if(y===null || Math.hypot(x+155,z-620)<57)continue;
+        var h=13+rnd()*22, w=6+rnd()*8;
+        trunks.push(obj(x,y+h*.36,z,.85,h*.73,.85,0,ang,.07,0x635749));
+        trees.push(obj(x+Math.cos(ang)*2,y+h*.73,z,w,h*.41,w,.08,ang,.12,rnd()<.22?0x91ab54:0x5a7c41));
+        trees.push(obj(x-Math.cos(ang)*3,y+h*.92,z,w*.75,h*.23,w*.83,0,ang,.02,0x71914a));
+        if(i%3===0)stones.push(obj(x+5,y+2,z-2,4+rnd()*4,4,4+rnd()*4,ang,1.2,.13,0x999083));
+      }
+      if(k===0||k===2||k===3||k===4||k===6||k===9){
+        var a0=k===0?-1.53:Math.PI*.5+(k%2?.68:-.61), rad=islandRadius(a0,a)*.965;
+        var xx=a[0]+Math.cos(a0)*rad,zz=a[1]+Math.sin(a0)*rad;
+        falls(g,fallsMat,xx,a[3]-14,zz,Math.cos(a0),Math.sin(a0),a[3]-238,11+(k%4)*4);
+      }
+    });
+    var bs=new T.MeshLambertMaterial({color:0xffffff});
+    batch(g,new T.CylinderGeometry(.58,.85,1,5),bs,trunks);
+    batch(g,new T.IcosahedronGeometry(1,1),bs,trees);
+    batch(g,new T.IcosahedronGeometry(1,0),bs,stones);
+    var deck=new T.PlaneGeometry(17400,17400,IS_TOUCH_DEV?37:54,IS_TOUCH_DEV?37:54);
+    deck.rotateX(-Math.PI*.5);
+    var pp=deck.attributes.position;
+    for(var j=0;j<pp.count;j++){
+      var x=pp.getX(j),z=pp.getZ(j);
+      var swell=bFbm(x/410,z/450,2494)*95+(bNoise(x/175,z/195,7061)-.5)*76;
+      pp.setY(j,swell);
+    }
+    deck.computeVertexNormals();
+    mesh(g,vaporMat('deck'),deck,0,150,0);
+    // Scattered cloud banks above the rolling deck soften depth while
+    // preserving open underpasses and a clear navigation skyline.
+    var puffs=[],pc=IS_TOUCH_DEV?100:190;
+    for(var n=0;n<pc;n++){
+      var x2=(rnd()-.5)*6600,z2=(rnd()-.5)*6700,y2=152+rnd()*76;
+      var d=116+rnd()*160,cl=rnd()<.45?0xdce7f5:0xf2f5fa;
+      puffs.push(obj(x2,y2,z2,d,32+rnd()*36,d*.62,0,rnd()*tau,0,cl));
+    }
+    batch(g,new T.SphereGeometry(1,10,7),new T.MeshLambertMaterial({color:0xffffff}),puffs);
+    // A few short pale launch stones are pickable markers but leave
+    // the grassy take-off area free. Contact remains the cap surface.
+    var marks=[];
+    for(var k=0;k<5;k++)for(var s=-1;s<=1;s+=2){
+      var mx=-155+s*(21+k*.9),mz=586-k*7,yy=topIsle(islands[0],mx,mz);
+      marks.push(obj(mx,yy+.62,mz,2.3,1.2,3,0,.2*s,0,0xe3d5ad));
+    }
+    batch(g,new T.BoxGeometry(1,1,1),bs,marks);
+  }
+  XW['cloud-isles']={
+    name:'Cloud Isles',icon:'☁️',seed:20270118,base:'forest',spawn:[-155,620],look:[180,-870],
+    trees:0,rocks:0,hideGround:true,
+    env:{sky:['#3d8acb','#79bae6','#badcf2','#ebf3fa','#f0f1ee'],fog:0xd5e5f5,fogNear:910,fogFar:6320,sun:0xffe4b9,hemiSky:0xf1f8ff,hemiGround:0xa4bfda,apron:0xd8e4ef},
+    pal:{low:[.28,.43,.16],mid:[.36,.49,.20],high:[.63,.60,.37],rock:[.33,.31,.30]},
+    height:cloudHeight,floorAt:cloudFloorAt,build:cloudBuild,
+    description:'Take off from a floating grassy cap and drop between hanging rock spires, waterfalls and a soft cloud deck.'
+  };
+
+  // DAWN GARDEN. Fictional scenery only: flower terraces and a clear
+  // stream, with masonry bridges open enough to fly through below.
+  function dawnX(z){return 118*Math.sin((z+40)/425)+74*Math.sin(z/1140-1.4);}
+  function dawnWidth(z){return 62+19*Math.sin(z/470+.4)+14*Math.cos(z/283);}
+  function dawnHeight(x,z){
+    var d=Math.abs(x-dawnX(z)), width=dawnWidth(z), delta=d-width;
+    var basin=5+4*bFbm(x/150,z/170,9282);
+    var rim=36+11*bNoise(x/103,z/118,8263)+17*bFbm(x/690,z/530,6143);
+    var terraces=40*bSmooth(91,338,delta)+39*bSmooth(430,670,delta)+61*bSmooth(700,1240,delta);
+    var farther=58*bFbm(x/460,z/430,41492)*bSmooth(160,890,delta);
+    return mix(basin,rim,bSmooth(-24,38,delta))+terraces+farther;
+  }
+  var dawnCrossings=[440,-615,-1740,-2700];
+  function archBridge(g,stone,trim,z,number,posts,rails){
+    var center=dawnX(z),half=dawnWidth(z)+47;
+    var d=19+number*2,rise=43+(number%3)*5;
+    var y=23, a=IS_TOUCH_DEV?16:24, p=[],ix=[];
+    // Continuous extruded stone arch: intrados below, shaped deck
+    // above. The model is open between the bridges' side faces.
+    function deck(q){return y+rise*(.78+.22*Math.cos(q*Math.PI)) + 12;}
+    for(var i=0;i<=a;i++){
+      var q=2*i/a-1,x=center+half*q;
+      var inside=y+rise*Math.sqrt(Math.max(0,1-q*q));
+      var top=Math.max(deck(q),inside+8);
+      p.push(x,inside,z-d,x,inside,z+d,x,top,z-d,x,top,z+d);
+      if(i){
+        var b=i*4,j=b-4;
+        function strip(r,s,t,u){ix.push(r,s,t,s,u,t);}
+        strip(j,b,j+1,b+1);strip(j+2,j+3,b+2,b+3);
+        strip(j,j+2,b,b+2);strip(j+1,b+1,j+3,b+3);
+      }
+    }
+    ix.push(0,1,2,1,3,2,a*4,a*4+2,a*4+1,a*4+1,a*4+2,a*4+3);
+    mesh(g,stone,makeGeo(p,ix));
+    for(var kk=0;kk<=14;kk++){
+      var t=kk/7-1, xx=center+t*half, topY=Math.max(deck(t),y+rise*Math.sqrt(Math.max(0,1-t*t))+8);
+      for(var bank=-1;bank<=1;bank+=2){
+        posts.push(obj(xx,topY+3.4,z+bank*d,2.1,7.7,2.17,0,0,0,0xe4d1a8));
+        if(kk){
+          var q0=(kk-1)/7-1, x0=center+q0*half, y0=Math.max(deck(q0),y+rise*Math.sqrt(Math.max(0,1-q0*q0))+8);
+          var len=Math.hypot(xx-x0,topY-y0);
+          rails.push(obj((xx+x0)/2,(topY+y0)/2+6.6,z+bank*d,len+1.5,2.4,2.9,0,0,Math.atan2(topY-y0,xx-x0),0xead9bc));
+          // Conservative deck contacts are separated from the arch's
+          // open lower channel, so drones can pass underneath.
+          if(bank===1)obstacle((xx+x0)/2,Math.min(topY,y0)-2.5,z,Math.abs(xx-x0)+1,6,d*2+1);
+        }
+      }
+    }
+    // Accent arch relief follows the outside faces and exposes masonry joints.
+    var pp=[], ii=[];
+    for(var j=0;j<=a;j++){
+      var t2=2*j/a-1,xx2=center+t2*half,bot=y+rise*Math.sqrt(Math.max(0,1-t2*t2));
+      pp.push(xx2,bot,z-d-.35,xx2,bot+3.2,z-d-.35,xx2,bot,z+d+.35,xx2,bot+3.2,z+d+.35);
+      if(j){var m=j*4,k=m-4;ii.push(k,m,k+1,k+1,m,m+1,k+2,k+3,m+2,k+3,m+3,m+2);}
+    }
+    mesh(g,trim,makeGeo(pp,ii));
+  }
+  function flowerGeo(){
+    var p=[],ix=[];
+    for(var i=0;i<5;i++){
+      var a=i*tau/5;
+      var bx=Math.cos(a),bz=Math.sin(a),ang=(i+.4)*tau/5;
+      var q=p.length/3;
+      p.push(0,.25,0,bx*.42,.33,bz*.42,Math.cos(ang)*.78,.59,Math.sin(ang)*.78,Math.cos(a-.62)*.68,.56,Math.sin(a-.62)*.68);
+      ix.push(q,q+1,q+2,q,q+2,q+3);
+    }
+    return makeGeo(p,ix);
+  }
+  function dawnBuild(g){
+    var rnd=mulberry32(534095),posts=[],rails=[],flowers=[],grass=[],canopy=[],trunks=[],hedges=[],knots=[];
+    var stone=tex('stone',0xd1b996,true),trim=tex('stone',0xe5d0a9,true);
+    dawnCrossings.forEach(function(z,i){archBridge(g,stone,trim,z,i,posts,rails);});
+    batch(g,new T.BoxGeometry(1,1,1),tex('stone',0xffffff),posts.concat(rails));
+    var cols=[0xee8fa7,0xdf7394,0xd08ae2,0xc4a8e5,0xf4d88d,0xeed8a9,0xfbafaf,0xf0e4d0];
+    var pc=IS_TOUCH_DEV?980:1770,bed=54;
+    for(var a=0;a<bed;a++){
+      var z0=1020-a*72+(rnd()-.5)*53,side=a%2===0?-1:1;
+      var wd=dawnWidth(z0)+27+rnd()*48,ct=(pc/bed)|0;
+      for(var i=0;i<ct;i++){
+        var z1=z0+(rnd()-.5)*68,x=dawnX(z1)+side*(wd+(rnd()-.5)*46);
+        var y=dawnHeight(x,z1),h=1.3+Math.pow(rnd(),.8)*5.2;
+        var col=cols[(a+(rnd()*3|0))%cols.length];
+        flowers.push(obj(x,y,z1,1.6+rnd()*2.6,h,1.6+rnd()*2.6,.31*(rnd()-.5),rnd()*tau,.3,col));
+        if(i%2===0)grass.push(obj(x,y+h*.17,z1,.42,h*.57,.42,.2,0,.3,0x61883f));
+      }
+    }
+    for(var j=0;j<84;j++){
+      var z=-2890+rnd()*4000, sign=j%2?-1:1;
+      var x=dawnX(z)+sign*(dawnWidth(z)+115+rnd()*310),y=dawnHeight(x,z);
+      if(Math.hypot(x-45,z-780)<57)continue;
+      var small=j%3===0,h2=small?26+rnd()*21:16+rnd()*22;
+      var w=small?6+rnd()*4:9+rnd()*10, angle=rnd()*tau;
+      trunks.push(obj(x,y+h2*.31,z,.83,h2*.66,1.06,0,angle,.1,0x706151));
+      if(small){
+        var cl=[0x456f48,0x60864b,0x72924e][j%3];
+        hedges.push(obj(x,y+h2*.47,z,w,h2*.51,w,.1,angle,0,cl));
+        hedges.push(obj(x,y+h2*.80,z,w*.67,h2*.41,w*.67,.12,angle,.1,cl));
+      }else{
+        var co=cols[j%cols.length], n=IS_TOUCH_DEV?3:5;
+        for(var k=0;k<n;k++){
+          var ang=angle+tau*k/n;canopy.push(obj(x+Math.cos(ang)*w*.48,y+h2*(.72+rnd()*.37),z+Math.sin(ang)*w*.49,w*.83,h2*.22,w*.72,.2,ang,.2,co));
+        }
+      }
+    }
+    var greenery=new T.MeshLambertMaterial({color:0xffffff,side:T.DoubleSide});
+    batch(g,flowerGeo(),greenery,flowers);
+    batch(g,new T.ConeGeometry(1,1,3),greenery,grass);
+    batch(g,new T.CylinderGeometry(.65,1,1,5),greenery,trunks);
+    batch(g,new T.IcosahedronGeometry(1,1),greenery,canopy);
+    batch(g,new T.SphereGeometry(1,7,5),greenery,hedges);
+    // Layered, low stone walls define the garden beds without dividing
+    // the valley into giant flat grids.
+    for(var l=0;l<2;l++)for(var k2=0;k2<61;k2++){
+      var zz=920-k2*58, sign2=l?-1:1,xx=dawnX(zz)+sign2*(dawnWidth(zz)+101+12*Math.sin(zz/171));
+      var yy=dawnHeight(xx,zz),yaw=Math.atan2(dawnX(zz+6)-dawnX(zz),6);
+      if(dawnCrossings.some(function(b){return Math.abs(b-zz)<36;}))continue;
+      knots.push(obj(xx,yy+1.0,zz,6,6.2,40,0,yaw,0,0xc9c09e));
+    }
+    batch(g,new T.BoxGeometry(1,1,1),tex('stone',0xffffff),knots);
+    // Warm apparent sun just over the end of the valley. Fog uses the
+    // same scene treatment as other worlds; it is not an art overlay.
+    mesh(g,new T.MeshBasicMaterial({color:0xfff0b8,fog:false}),
+      new T.SphereGeometry(49,24,16),110,218,-3310);
+  }
+  XW['dawn-garden']={
+    name:'Dawn Garden',icon:'🌸',seed:20270119,base:'blossom',
+    spawn:[153,780],look:[dawnX(440),360],trees:0,rocks:80,foliage:'blossom',style:'alps',textureScale:.087,detail:.43,
+    env:{sky:['#677ea5','#a6b8c5','#f1c4b3','#ffe0ac','#eac2a1'],fog:0xe8c6b6,fogNear:550,fogFar:5260,sun:0xf5d298,hemiSky:0xe8d8c5,hemiGround:0x617147,apron:0xa5a778},
+    pal:{low:[.19,.33,.16],mid:[.28,.37,.18],high:[.40,.45,.26],rock:[.36,.34,.27]},
+    height:dawnHeight,water:22,waterColor:0x3bb4ae,
+    tint:function(e,ny,x,z,rgb){
+      var d=Math.abs(x-dawnX(z))-dawnWidth(z), f=(1-bSmooth(13,57,Math.abs(d)))*bSmooth(12,30,e-1000);
+      var grain=bNoise(x/41,z/43,9353);
+      return [mix(rgb[0],.31+.09*grain,.43*f),mix(rgb[1],.39+.07*grain,.31*f),mix(rgb[2],.21+.08*grain,.34*f)];
+    },
+    description:'A fictional sunrise garden, flower terraces and four pale stone bridges over a clear river.',
+    build:dawnBuild
+  };
+})();
+
+// Space worlds. Visual scales are intentionally compressed; flight uses the normal Explore controller.
+(function registerSpaceWorlds(){
+  var SP=[0,-1320], LOOK=[0,3600], WORLD_FAR=9000;
+  function six(hex){return new THREE.Color(hex);}
+  function mb(color){return new THREE.MeshBasicMaterial({color:color,fog:false});}
+  function ml(opts){opts.fog=false;return new THREE.MeshLambertMaterial(opts);}
+  function v(x,y,z){return new THREE.Vector3(x,y,z);}
+  function place(g,geo,mat,x,y,z){var o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);g.add(o);return o;}
+  function deckH(x,z){return Math.abs(x)<=43&&Math.abs(z-SP[1])<=61 ? 0 : -960;}
+  function env(sun,hemi){return {sky:['#03040f','#03040f','#03040f','#03040f','#03040f'],fog:0x03040e,fogNear:5700,fogFar:WORLD_FAR,sun:sun,hemiSky:hemi,hemiGround:0x3a354d,apron:0x05060d};}
+  function theme(low,mid,high,rock){return {low:low,mid:mid,high:high,rock:rock};}
+  var noiseGL=[
+    'float hs(vec3 p){p=fract(p*.31831+vec3(.11,.37,.73));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}',
+    'float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}',
+    'float fb(vec3 p){return ns(p)*.55+ns(p*2.13+1.1)*.27+ns(p*4.32+.4)*.13+ns(p*9.17+4.3)*.05;}'
+  ].join('\n');
+  function sky(g,mode,seed){
+    var m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,
+      uniforms:{mode:{value:mode}},
+      vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.9999;}',
+      fragmentShader:[
+        'uniform float mode;varying vec3 p;',
+        noiseGL,
+        'void main(){vec3 d=normalize(p);vec3 col=vec3(.004,.006,.015);',
+        'float plane=dot(d,normalize(vec3(.34,-.89,.29)));float mask=exp(-abs(plane)*5.2);',
+        'if(mode<1.5){float fog=fb(d*6.+7.);col+=mask*fog*fog*vec3(.034,.043,.075);}',
+        'else{vec3 q=d*5.7;float b=fb(q+4.9);float h=fb(q+vec3(b*.77,0,b*1.21));',
+        'float ribbon=abs(d.y-.18+d.x*.46+sin(d.x*5.)*.21+(b-.53)*.53);',
+        'float depth=exp(-ribbon*4.2)*max(.05,pow(clamp((d.z+.67)/1.67,0.,1.),1.7));',
+        'float glow=smoothstep(.28,.82,h)*depth;',
+        'float dust=smoothstep(.52,.71,fb(q*1.38+vec3(h*3.,b,8.)));',
+        'float fil=pow(max(0.,1.-abs(h-.48)*5.9),3.)*depth;',
+        'float hot=smoothstep(.42,.69,b);',
+        'vec3 neb=mix(vec3(.14,.18,.48),vec3(.53,.16,.32),hot);',
+        'col+=neb*(glow*1.03+depth*.08);col+=vec3(.21,.43,.81)*glow*(1.-hot)*.75;',
+        'col+=vec3(.62,.26,.16)*fil*hot*.49;col+=vec3(.36,.42,.71)*fil*(1.-hot)*.48;',
+        'col*=1.-depth*dust*.57;}',
+        'gl_FragColor=vec4(col,1.);}'
+      ].join('\n')});
+    var o=place(g,new THREE.SphereGeometry(8120,32,20),m,0,0,0);o.renderOrder=-100;o.frustumCulled=false;
+    var rand=mulberry32(seed+294), pc=[], cc=[], sz=[];
+    var count=IS_TOUCH_DEV?1050:1850;
+    for(var i=0;i<count;i++){
+      var u=rand()*2-1,a=rand()*Math.PI*2,r=Math.sqrt(1-u*u), bright=.16+Math.pow(rand(),3.2)*.83;
+      pc.push(7720*r*Math.cos(a),u*7720,7720*r*Math.sin(a));
+      var w=rand();cc.push(bright*(.74+w*.27),bright*(.81+w*.15),bright*(1.04-w*.30));
+      sz.push((IS_TOUCH_DEV?.74:.85)+Math.pow(rand(),4.8)*(IS_TOUCH_DEV?2.2:3.7));
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pc,3));
+    geo.setAttribute('starColor',new THREE.Float32BufferAttribute(cc,3));
+    geo.setAttribute('size',new THREE.Float32BufferAttribute(sz,1));
+    var sm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,blending:THREE.AdditiveBlending,
+      vertexShader:'attribute vec3 starColor;attribute float size;varying vec3 c;void main(){c=starColor;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.9998;gl_PointSize=size;}',
+      fragmentShader:'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.11,1.,d));gl_FragColor=vec4(c,a*a*.94);}'});
+    var stars=new THREE.Points(geo,sm);stars.frustumCulled=false;stars.renderOrder=-95;g.add(stars);
+  }
+  function pad(g,tint){
+    var edge=ml({color:0x566781,flatShading:true});
+    var steel=ml({color:0x2b3a52,flatShading:true});
+    var rim=ml({color:0x6a7e95,flatShading:true});
+    var black=ml({color:0x172133,flatShading:true});
+    var light=mb(tint), mist=mb(0xc6e3fe);
+    var z=SP[1];
+    place(g,new THREE.BoxGeometry(86,7,122),steel,0,-3.5,z);
+    place(g,new THREE.BoxGeometry(87.6,2,124),rim,0,-6.5,z);
+    place(g,new THREE.BoxGeometry(75,8,100),black,0,-11,z);
+    var railGeo=new THREE.BoxGeometry(3.2,4.1,104), strips=new THREE.BoxGeometry(1.15,.48,95);
+    var lamps=new THREE.InstancedMesh(new THREE.BoxGeometry(2,.48,5.3),light,12);
+    var ob=new THREE.Object3D(), k=0;
+    [-1,1].forEach(function(s){
+      place(g,railGeo,edge,41.7*s,1.09,z-4);
+      place(g,strips,light,39.4*s,.20,z-3);
+      if(typeof xObBox==='function')xObBox(41.7*s,1.09,z-4,3.2,4.1,104,0);
+      for(var n=0;n<6;n++){ob.position.set(35*s,.25,z-32+n*15);ob.updateMatrix();lamps.setMatrixAt(k++,ob.matrix);}
+    });
+    lamps.instanceMatrix.needsUpdate=true;g.add(lamps);
+    place(g,new THREE.BoxGeometry(64,.33,1.2),mist,0,.2,z+53.5);
+    var ring=place(g,new THREE.RingGeometry(10.8,11.45,40),new THREE.MeshBasicMaterial({color:tint,side:THREE.DoubleSide,fog:false}),0,.26,z);ring.rotation.x=-Math.PI/2;
+    place(g,new THREE.BoxGeometry(1.5,.25,9),mist,-3,.18,z);
+    place(g,new THREE.BoxGeometry(1.5,.25,9),mist,3,.18,z);
+    place(g,new THREE.BoxGeometry(7.3,.25,1.35),mist,0,.18,z);
+  }
+  function rocks(g,rocks,seed,ice){
+    var r=mulberry32(seed^50302), palette=ice?[0x477595,0x7aa0bb,0x92c5dd,0x49788f,0x8895b2]:[0x68687a,0x474c5b,0x877667,0x60556a,0x827579];
+    var geo=new THREE.IcosahedronGeometry(1,1);
+    var p=geo.attributes.position, col=[];
+    for(var ni=0;ni<p.count;ni++){
+      var x=p.getX(ni),y=p.getY(ni),z=p.getZ(ni);
+      var b=1+.23*Math.sin(x*6.14+y*3.31)*Math.cos(y*5.8-z*3.9)+.12*Math.sin(z*6.7+x*4.51);
+      p.setXYZ(ni,x*b,y*b,z*b);
+      var n=.82+.16*Math.sin(x*8.81+y*2.7)+.17*Math.cos(y*9.2+z*7.23);
+      col.push(n,n,n);
+    }
+    geo.computeVertexNormals();geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+    var mat=ml({color:0xe6e9ee,vertexColors:true,flatShading:true});
+    var batch=new THREE.InstancedMesh(geo,mat,rocks.length),o=new THREE.Object3D(),c=new THREE.Color();
+    rocks.forEach(function(a,i){
+      o.position.set(a[0],a[1],a[2]);o.rotation.set(r()*3,r()*6.28,r()*3);
+      var s=a[3], sy=.56+r()*.53,sz=.65+r()*.58;
+      o.scale.set(s,s*sy,s*sz);o.updateMatrix();batch.setMatrixAt(i,o.matrix);
+      c.setHex(palette[Math.floor(r()*palette.length)]);c.multiplyScalar(.77+r()*.47);batch.setColorAt(i,c);
+      if(a[4]&&typeof xObBox==='function')xObBox(a[0],a[1],a[2],s*1.23,s*sy*1.16,s*sz*1.23,o.rotation.y);
+    });
+    batch.instanceMatrix.needsUpdate=true;batch.instanceColor.needsUpdate=true;
+    // Some instances are clustered far from the origin; don't cull the whole cluster on older Three versions.
+    batch.frustumCulled=false;g.add(batch);
+  }
+  function planet(g,palette,pos,radius,kind,phase){
+    var m=new THREE.ShaderMaterial({uniforms:{c1:{value:six(palette[0])},c2:{value:six(palette[1])},c3:{value:six(palette[2])},
+                                          kind:{value:kind},phase:{value:phase}},
+      vertexShader:'varying vec3 n;varying vec3 w;void main(){n=normalize(position);w=normalize((modelMatrix*vec4(normal,0.)).xyz);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:[
+        'varying vec3 n;varying vec3 w;uniform vec3 c1,c2,c3;uniform float kind,phase;',
+        noiseGL,
+        'void main(){vec3 d=normalize(n), w0=normalize(w);vec3 L=normalize(vec3(-.66,.58,-.47));',
+        'float light=dot(w0,L);float flux=fb(d*8.7+phase);float detail=fb(d*24.+phase+flux);vec3 c;',
+        'if(kind<.5){float lat=d.y+(.13*flux+.021*detail);',
+        'float b=.5+.25*sin(lat*25.)+.14*sin(lat*62.)+.09*sin(lat*146.);',
+        'c=mix(c1,c2,smoothstep(.16,.52,b));c=mix(c,c3,smoothstep(.43,.76,b));',
+        'float ey=length((d.xz-vec2(-.31,-.84))*vec2(1.72,4.9));float spot=1.-smoothstep(.23,.58,ey);',
+        'c=mix(c,c2*.81,spot*.35*smoothstep(23.,41.,phase));}',
+        'else if(kind<1.5){float land=smoothstep(.48,.59,fb(d*4.8+phase));',
+        'float ice=smoothstep(.70,.95,abs(d.y)+.12*flux);',
+        'c=mix(c1,c2,land);c=mix(c,c3,ice);c=mix(c,c3,smoothstep(.56,.71,fb(d*11.+detail))*.65);}',
+        'else if(kind<2.5){float k=smoothstep(.09,.79,flux*.68+detail*.32);c=mix(c1,c2,k);c=mix(c,c3,smoothstep(.53,.82,detail)*.51);}',
+        'else{float f=clamp((flux*.59+detail*.41-.19)*1.65,0.,1.);c=mix(c1,c2,f);c=mix(c,c3,pow(detail,.59));gl_FragColor=vec4(c,1.);return;}',
+        'float lit=.16+.84*smoothstep(-.32,.87,light);float limb=pow(max(0.,1.-abs(dot(w0,vec3(0,0,-1)))),2.7);',
+        'c=c*lit+limb*max(light,0.)*c3*.13;gl_FragColor=vec4(c,1.);}'
+      ].join('\n')});
+    var o=place(g,new THREE.SphereGeometry(radius,IS_TOUCH_DEV?32:44,IS_TOUCH_DEV?22:32),m,pos[0],pos[1],pos[2]);
+    o.rotation.z=kind===0?-.26:-.14;return o;
+  }
+  function rings(g,p,r,narrow){
+    var geo=new THREE.RingGeometry(r*1.22,r*2.15,IS_TOUCH_DEV?96:138,8);
+    var m=new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,
+      uniforms:{ps:{value:r},narrow:{value:narrow?.6:1}},
+      vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:[
+        'varying vec2 p;uniform float ps,narrow;',
+        'void main(){float rr=length(p)/ps;',
+        'float b=.55+.075*sin(rr*136.)+.105*sin(rr*59.)+.028*sin(rr*212.);',
+        'float opacity=smoothstep(1.22,1.29,rr)*(1.-smoothstep(2.08,2.15,rr));',
+        'opacity*=1.-smoothstep(1.72,1.743,rr)*(1.-smoothstep(1.786,1.807,rr))*.96;',
+        'opacity*=.68+.32*smoothstep(.34,.62,b);',
+        'vec3 c=mix(vec3(.49,.31,.18),vec3(.88,.73,.52),smoothstep(.17,.94,b));',
+        'float angle=atan(p.y,p.x);c*=.85+.15*sin(angle+.6);',
+        'gl_FragColor=vec4(c,opacity*.91*narrow);}'
+      ].join('\n')});
+    var o=place(g,geo,m,p[0],p[1],p[2]);o.rotation.set(-1.14,.19,.0);return o;
+  }
+  function points(g,verts,color,opacity,loop){
+    var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+    var m=new THREE.LineBasicMaterial({color:color,opacity:opacity,transparent:true,depthWrite:false,fog:false});
+    g.add(loop?new THREE.LineLoop(geo,m):new THREE.LineSegments(geo,m));
+  }
+  function sunHalo(g,x,y,z,size,color){
+    var mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+      uniforms:{color:{value:six(color)}},
+      vertexShader:'varying vec2 q;void main(){q=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:'uniform vec3 color;varying vec2 q;void main(){float r=length(q);float a=exp(-r*13.0)*.94+exp(-r*r*46.)*.19;gl_FragColor=vec4(color,a*(1.-smoothstep(.39,.50,r)));}'});
+    var o=place(g,new THREE.PlaneGeometry(size,size),mat,x,y,z+10);o.rotation.y=Math.PI;
+  }
+  function galaxy(g,x,y,z,size,tilt,color){
+    var m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+      uniforms:{tint:{value:six(color)}},
+      vertexShader:'varying vec2 q;void main(){q=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:[
+        'uniform vec3 tint;varying vec2 q;',noiseGL,
+        'void main(){vec2 p=q*vec2(1.,2.5);float r=length(p)*2.;float a=atan(p.y,p.x);',
+        'float n=fb(vec3(p*34.,5.1));float spiral=pow(.5+.5*cos(a*2.+6.4*log(r+.19)+n*.94),3.1);',
+        'float fade=1.-smoothstep(.63,1.04,r);float core=exp(-r*r*42.);',
+        'float arm=spiral*exp(-r*2.7)*fade*(.31+n*.97);',
+        'gl_FragColor=vec4(tint*(.73+.27*n)+vec3(.38,.19,.07)*core,clamp(arm*.87+core*.80,0.,.89));}'
+      ].join('\n')});
+    var o=place(g,new THREE.PlaneGeometry(size,size),m,x,y,z);o.rotation.set(.10,Math.PI,tilt);
+  }
+  function lane(rocks,r,n,left,right,zfn,seed,ice){
+    for(var i=0;i<n;i++){
+      var side=i%2?1:-1, z=zfn(i,n);
+      var mid=Math.sin(z*.0015+seed)*134+xShift(z,seed);
+      var x=mid+side*(left+r()*right);
+      var y=-120+r()*456+Math.sin(z*.0027)*65;
+      var s=14+Math.pow(r(),1.95)*(ice?101:136);
+      rocks.push([x,y,z,s,Math.abs(z)<2900&&s>27]);
+    }
+  }
+  function xShift(z,seed){return 76*Math.sin(z*.00099+seed*.21);}
+  function laneGlow(g,rand,color,xShift){
+    // Paired navigation lamps stay out of center flight line and use one batch.
+    var i,k=0,o=new THREE.Object3D(),B=new THREE.InstancedMesh(new THREE.OctahedronGeometry(3.3,0),mb(color),26);
+    for(i=0;i<13;i++){
+      var z=-1030+i*242, center=xShift?Math.sin(z*.0013)*110:0;
+      [-1,1].forEach(function(s){o.position.set(center+s*92,-13+Math.sin(i*.5)*10,z);o.scale.set(1.1,1,.8);o.updateMatrix();B.setMatrixAt(k++,o.matrix);});
+    }
+    B.instanceMatrix.needsUpdate=true;g.add(B);
+  }
+  XW['saturn-rings']={name:'Saturn’s Rings',icon:'🪐',seed:78338,base:'ice',spawn:SP.slice(),look:LOOK.slice(),trees:0,rocks:0,
+    description:'Sail through ice boulders under Saturn’s sweeping rings.',
+    env:env(0xffe0af,0xc2e5ff),pal:theme([.12,.19,.29],[.15,.22,.33],[.19,.29,.42],[.18,.23,.34]),height:deckH,hideGround:true,noSky:true,
+    build:function(g){
+      sky(g,0,78338);pad(g,0x92e7ff);
+      var pos=[-1170,1310,4990], R=1170;
+      planet(g,[0xc59e69,0xe1bd86,0xffdeb0],pos,R,0,9);
+      rings(g,pos,R,false);
+      planet(g,[0x6b4d3a,0xc58a53,0xf4bc7a],[1650,670,4590],221,2,20);
+      planet(g,[0x435167,0x8aaac8,0xdeebf6],[-1900,660,2310],122,2,4);
+      var r=mulberry32(78338), out=[];
+      lane(out,r,115,167,850,function(i){return -1040+r()*4320;},13,true);
+      // Near launch: gapped flanking chunks take depth-readability cues from the concept.
+      out.push([-245,-83,-887,126,true],[244,-102,-805,144,true],[-363,102,-490,108,true],[301,51,-380,128,true],[-194,-141,150,79,true],[209,-188,290,96,true]);
+      for(var i=0;i<(IS_TOUCH_DEV?190:326);i++){
+        var a=r()*Math.PI*2,z=850+r()*5440,x=(r()-.5)*8160;
+        out.push([x,-235+(r()-.5)*191+z*.042+Math.cos(a)*102,z,5+Math.pow(r(),3)*48,false]);
+      }
+      rocks(g,out,78338,true);laneGlow(g,r,0xa6e6ff,true);
+    }};
+  XW['pocket-solar-system']={name:'Pocket Solar System',icon:'☀️',seed:88211,base:'ice',spawn:SP.slice(),look:LOOK.slice(),trees:0,rocks:0,
+    description:'A compressed, stylized solar system with moons, planets and an asteroid belt.',
+    env:env(0xffce95,0xc2cce6),pal:theme([.12,.13,.19],[.20,.19,.23],[.29,.26,.31],[.20,.17,.18]),height:deckH,hideGround:true,noSky:true,
+    build:function(g){
+      sky(g,1,88211);pad(g,0xffbc62);
+      var sunPos=[-1595,520,3340];
+      sunHalo(g,sunPos[0],sunPos[1],sunPos[2],4400,0xff782b);
+      planet(g,[0xfb4e15,0xff9c36,0xffed87],sunPos,637,3,5);
+      // Mars, Earth and its Moon, a striped Jupiter and mini Saturn all share one 7 km fly space.
+      planet(g,[0x793b2c,0xd2794f,0xe9a67f],[-420,120,2360],132,2,7);
+      planet(g,[0x1d64ae,0x49783f,0xdeebff],[370,425,2510],230,1,23);
+      planet(g,[0x636670,0xa3a8b6,0xd5d3ca],[705,360,2440],49,2,21);
+      planet(g,[0xa55c4b,0xdac6ab,0xeacbb0],[1770,994,4750],640,0,42);
+      planet(g,[0x615354,0x948570,0xd2bb99],[1250,563,4560],84,2,10);
+      var s2=[-94,1420,4670];planet(g,[0xbe9874,0xd7b386,0xf9deb0],s2,306,0,16);rings(g,s2,306,true);
+      planet(g,[0x2181ad,0x588cad,0xa3e3f2],[1460,1740,5160],246,0,56);
+      planet(g,[0x7d7971,0xa98361,0xe7cda1],[-780,475,2620],71,2,36);
+      var a,k;
+      for(k=0;k<5;k++){
+        var vt=[],rr=675+k*399;
+        // Open, decorative orbit arcs instead of scientific radii; lighter where seen through the belt.
+        for(a=0;a<=72;a++){
+          var q=a/72*Math.PI*2;
+          vt.push(-492+Math.cos(q)*rr,-220+k*43+Math.sin(q)*rr*.19,3750+Math.sin(q)*rr*.91);
+        }
+        points(g,vt,0xa4bad9,.18-k*.02,true);
+      }
+      var r=mulberry32(88211),out=[];
+      lane(out,r,107,214,850,function(){return -1070+r()*4670;},72,false);
+      out.push([-258,-84,-869,169,true],[287,-115,-850,183,true],[-467,136,-389,153,true],[412,37,35,162,true]);
+      for(a=0;a<(IS_TOUCH_DEV?198:334);a++){
+        var t=r()*6.283, D=2120+(r()-.5)*594;
+        out.push([Math.cos(t)*D+50,(r()-.5)*116+Math.sin(t)*67,2460+Math.sin(t)*D*.49,6+Math.pow(r(),2.7)*61,false]);
+      }
+      rocks(g,out,88211,false);laneGlow(g,r,0xffc477,true);
+    }};
+  XW['nebula-passage']={name:'Nebula Passage',icon:'🌌',seed:92611,base:'ice',spawn:SP.slice(),look:LOOK.slice(),trees:0,rocks:0,
+    description:'Weave a corridor of drifting rock with violet dust clouds and distant spiral galaxies.',
+    env:env(0xffd7c6,0x94aeff),pal:theme([.12,.10,.20],[.15,.15,.28],[.25,.18,.32],[.22,.20,.31]),height:deckH,hideGround:true,noSky:true,
+    build:function(g){
+      sky(g,2,92611);pad(g,0xc6a5ff);
+      galaxy(g,2170,1420,6760,2540,.43,0xff9db9);
+      galaxy(g,-2070,2450,7110,2030,-.56,0x9dbeff);
+      galaxy(g,1050,2070,7500,960,-.14,0xffd6a4);
+      sunHalo(g,-1900,930,5980,940,0x875bff);
+      planet(g,[0x7f5466,0xd0a1a9,0xead2c7],[-1590,280,3180],220,2,19);
+      var r=mulberry32(92611),out=[];
+      lane(out,r,132,181,1090,function(){return -1010+r()*4560;},8,false);
+      out.push([-248,-17,-880,183,true],[321,-39,-827,173,true],[-280,187,-387,132,true],[317,-101,-321,136,true],[-244,-117,356,119,true],[327,100,802,133,true]);
+      for(var i=0;i<(IS_TOUCH_DEV?174:318);i++){
+        var z=1070+r()*5530, x=(r()-.5)*7120;
+        out.push([x,(r()-.48)*2470,z,5+Math.pow(r(),4)*119,false]);
+      }
+      rocks(g,out,92611,false);laneGlow(g,r,0xc1a7ff,true);
+    }};
+})();
+
+var xObGrid=Object.create(null), X_OB_CELL=128;
+function xObBox(x,y,z,w,h,d,yaw){
+  if(![x,y,z,w,h,d].every(Number.isFinite)||Math.min(w,h,d)<=0) return;
+  var c=Math.cos(yaw||0),s=Math.sin(yaw||0), pad=1.65;
+  var wx=w*.5+pad, hz=d*.5+pad, hy=h*.5+pad;
+  var bx=Math.abs(c)*wx+Math.abs(s)*hz, bz=Math.abs(s)*wx+Math.abs(c)*hz;
+  var box=[x,y,z,wx,hy,hz,c,s];
+  for(var ix=Math.floor((x-bx)/X_OB_CELL);ix<=Math.floor((x+bx)/X_OB_CELL);ix++){
+    for(var iz=Math.floor((z-bz)/X_OB_CELL);iz<=Math.floor((z+bz)/X_OB_CELL);iz++){
+      var k=ix+':'+iz;
+      (xObGrid[k]||(xObGrid[k]=[])).push(box);
+    }
+  }
+}
+function xObContact(p,v){
+  var row=xObGrid[Math.floor(p.x/X_OB_CELL)+':'+Math.floor(p.z/X_OB_CELL)];
+  if(!row)return;
+  for(var i=0;i<row.length;i++){
+    var b=row[i],dx=p.x-b[0],dy=p.y-b[1],dz=p.z-b[2],c=b[6],s=b[7];
+    var lx=c*dx-s*dz,lz=s*dx+c*dz;
+    var px=b[3]-Math.abs(lx),py=b[4]-Math.abs(dy),pz=b[5]-Math.abs(lz);
+    if(Math.min(px,py,pz)<=0)continue;
+    var nx=0,ny=0,nz=0,pen,sign;
+    if(px<py && px<pz){sign=lx<0?-1:1; nx=c*sign;nz=-s*sign;pen=px;}
+    else if(pz<py){sign=lz<0?-1:1;nx=s*sign;nz=c*sign;pen=pz;}
+    else{ny=dy<0?-1:1;pen=py;}
+    p.x+=nx*pen;p.y+=ny*pen;p.z+=nz*pen;
+    var inward=v.x*nx+v.y*ny+v.z*nz;
+    if(inward<0){v.x-=nx*inward;v.y-=ny*inward;v.z-=nz*inward;}
+  }
+}
+
+// Ordered menu groups separate the original nine from the new exploration pack.
+var X_ORDER=['redwood-basin','slot-canyon','glacier-labyrinth','karst-coast','flooded-ruins','basalt-gorge','megafalls','cloud-isles','dawn-garden','saturn-rings','pocket-solar-system','nebula-passage'];
+var X_SPACE=new Set(['saturn-rings','pocket-solar-system','nebula-passage']);
+var X_SKY=new Set(['cloud-isles','dawn-garden']);
+function xInstall(){
+  var row=document.getElementById('courseRow');
+  row.querySelectorAll('[data-course]').forEach(function(b){b.dataset.worldGroup=b.getAttribute('data-course')==='celestial-lote'?'earth':'original';});
+  var keys=X_ORDER.filter(function(k){return !!XW[k];});
+  Object.keys(XW).forEach(function(k){if(keys.indexOf(k)===-1)keys.push(k);});
+  keys.forEach(function(k){
+    var W=XW[k];
+    var base=BIOMES[W.base]||BIOMES.forest;
+    if(!W.spawn || !W.look || typeof W.height!=='function')throw Error('Invalid expansion world: '+k);
+    var B=biomeExploreVariant(base,W.trees||0,W.rocks||0,0);
+    Object.assign(B,{seed:W.seed||98781,vscale:1,ref:1000,snowE:Number.isFinite(W.snow)?1000+W.snow:1e6,
+      shape:'expansion',feature:'none',waterY:W.water==null?null:1000+W.water,lavaY:null,waterColor:W.waterColor||0x537e8a,xWorld:W});
+    Object.assign(B.env,W.env||{});
+    Object.assign(B.pal,W.pal||{});
+    Object.assign(B.props,W.props||{});
+    if(W.rockColor!=null) B.props.rockColor=W.rockColor;
+    if(W.rockCount!=null)B.props.rocks=W.rockCount;
+    B.remaster={type:W.style||({ice:'ice',desert:'desert',rivers:'rivers',forest:'forest',amazon:'amazon'}[W.base]||'forest'),
+      textureScale:W.textureScale||.19,detail:W.detail||.87,rockStart:.87,rockFull:.40,clouds:W.clouds==null?.44:W.clouds,
+      foliage:W.foliage||({ice:'pine',forest:'pine',desert:'scrub',rivers:'broadleaf'}[W.base]||'broadleaf'),
+      liquid:W.water==null?null:W.liquid||'river',
+      relief:function(x,z){return 1000+W.height(x,z);},tint:W.tint||null};
+    var bKey='xw:'+k, icon=W.icon||'✦', about=W.description||'Free-fly this world. No gates, no timer.';
+    BIOMES[bKey]=B;
+    COURSES[k]={name:W.name,seed:W.seed||97670,count:0,par:30708,biome:bKey,explore:true,
+      navLbl:icon+' '+W.name.toUpperCase(),flashSub:about,playSub:about,
+      spawnS:{x:W.spawn[0]/B.xs,z:W.spawn[1]/B.xs},lookS:{x:W.look[0]/B.xs,z:W.look[1]/B.xs}};
+    var btn=document.createElement('button');
+    btn.type='button';btn.className='modeBtn courseBtn';btn.setAttribute('data-course',k);
+    btn.dataset.worldGroup=X_SPACE.has(k)||W.noSky?'space':X_SKY.has(k)||W.hideGround?'sky':'earth';
+    btn.textContent=icon+' '+W.name;row.appendChild(btn);
+  });
+  var bar=document.getElementById('worldFilters');
+  bar.addEventListener('click',function(e){var b=e.target.closest('[data-world-filter]');if(b)xFilter(b.dataset.worldFilter);});
+}
+function xFilter(group){
+  var bar=document.getElementById('worldFilters'),row=document.getElementById('courseRow');
+  bar.querySelectorAll('button').forEach(function(b){var on=b.dataset.worldFilter===group;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  var first=null;
+  row.querySelectorAll('button[data-course]').forEach(function(b){var hide=group!=='all'&&group!==b.dataset.worldGroup;
+    b.hidden=hide;if(!hide&&!first)first=b;});
+  row.scrollLeft=0;
+}
+xInstall();
+
 function biomeRaw(x,z){
   var e=biomeRawBase(x,z);
   var P=BIOME && BIOME.remaster;
@@ -2092,6 +3578,9 @@ function buildTerrain(){
     scene.remove(terrainMesh);
     terrainMesh.geometry.dispose(); terrainMesh.material.dispose();
     terrainMesh = null;
+  }
+  if(BIOME && BIOME.xWorld && BIOME.xWorld.hideGround){
+    remasterGrid=null; islandHeightGrid=null; biomeMinY=null; return;
   }
   var alps = (terrainKind === 'alps');
   var biome = (terrainKind === 'biome');
@@ -3120,25 +4609,34 @@ function loteWaterfall(f){
 
 var featureGroup = null;
 function buildFeatureMeshes(){
-  loteColliderGrid=null;
+  loteColliderGrid=null; xObGrid=Object.create(null);
   if(featureGroup){
     scene.remove(featureGroup);
-    var propAssets=new Set();
+    var propAssets=new Set(), propTextures=new Set();
     featureGroup.traverse(function(ch){
       if(ch.isInstancedMesh) ch.dispose();
       if(ch.geometry) propAssets.add(ch.geometry);
-      if(ch.material) propAssets.add(ch.material);
+      if(ch.material) (Array.isArray(ch.material)?ch.material:[ch.material]).forEach(function(m){
+        propAssets.add(m);
+        ['map','alphaMap','normalMap','roughnessMap','emissiveMap','bumpMap'].forEach(function(k){
+          if(m[k] && m[k].isTexture) propTextures.add(m[k]);
+        });
+        Object.keys(m.uniforms||{}).forEach(function(k){
+          var t=m.uniforms[k].value;if(t && t.isTexture)propTextures.add(t);
+        });
+      });
     });
     propAssets.forEach(function(obj){obj.dispose();});
+    propTextures.forEach(function(tex){tex.dispose();});
     featureGroup = null;
   }
   islandSky=null;remasterSky=null;
-  outerGround.visible=!(BIOME && BIOME.islandDetail);
+  outerGround.visible=!(BIOME && (BIOME.islandDetail || BIOME.xWorld && BIOME.xWorld.hideGround));
   var P=currentRemaster();
   if(!BIOME && !P) return;
   featureGroup = new THREE.Group();
   if(P){
-    remasterSky=rmSky(P);featureGroup.add(remasterSky);
+    if(!(BIOME && BIOME.xWorld && BIOME.xWorld.noSky)){remasterSky=rmSky(P);featureGroup.add(remasterSky);}
     if(P.liquid){
       var rawLine=P.liquid==='lava' ? BIOME.lavaY : BIOME.waterY;
       var tint=BIOME.remaster.liquidTint || BIOME.waterColor || 0x497748;
@@ -3147,6 +4645,7 @@ function buildFeatureMeshes(){
   }
   if(!BIOME){scene.add(featureGroup);return;}
   if(BIOME===BIOMES.loteX) featureGroup.add(buildLoteLandmark());
+  if(BIOME.xWorld && BIOME.xWorld.build) BIOME.xWorld.build(featureGroup);
   if(BIOME.islandDetail){
     islandSky=buildIslandSky();
     featureGroup.add(islandSky,buildIslandOcean());
@@ -3425,6 +4924,16 @@ function buildWorld(){
     if(BIOME.waterY != null) lineY = biomeY(BIOME.waterY);
     if(BIOME.lavaY != null) lineY = biomeY(BIOME.lavaY);
     if(lineY != null) outerGround.position.y = Math.min(outerGround.position.y, lineY - 2);
+    if(BIOME.xWorld){
+      var E=BIOME.xWorld.env||{};
+      scene.fog.near=E.fogNear==null?700:E.fogNear;
+      scene.fog.far=exploreFogFar=Math.max(scene.fog.near+100,E.fogFar||5200);
+      camera.far=Math.max(12000,E.farClip||exploreFogFar+2200);camera.updateProjectionMatrix();
+      if(BIOME.xWorld.noSky){
+        if(scene.background && scene.background.dispose)scene.background.dispose();
+        scene.background=new THREE.Color(E.fog||0x080b16);
+      }
+    }
   }
 }
 buildWorld();
@@ -4298,6 +5807,7 @@ function collide(dt){
     return false;
   }
   if(loteColliderGrid) loteSoftContact(p,state.vel);
+  if(BIOME && BIOME.xWorld) xObContact(p,state.vel);
   var tc = colCandidates(treeGrid, p.x, p.z, _treeCand);
   for(var ti=0;ti<tc.length;ti++){
     var t = trees[tc[ti]]; if(p.y > t.y + t.h + t.r + 2) continue;
@@ -4342,7 +5852,8 @@ function collide(dt){
   // settles onto the surface and keeps its horizontal slide, at any
   // entry speed: the heightfield check is positional, so a full-speed
   // dive cannot tunnel through it, it just gets parked on the surface.
-  var groundY = terrainH(p.x, p.z) + 1.7;
+  var xFloor=BIOME && BIOME.xWorld && BIOME.xWorld.floorAt;
+  var groundY = (xFloor?xFloor(p.x,p.z,prevPos.y):terrainH(p.x,p.z)) + 1.7;
   if(p.y <= groundY){
     if(!soft && entryVy <= -TUNE.CrashSpeed){ doCrash(); return; }
     p.y = groundY; if(state.vel.y < 0) state.vel.y = 0;
@@ -4750,7 +6261,9 @@ function frame(){
 
   if(islandSky){ islandSky.position.copy(camera.position); islandOceanTime.value = performance.now()*0.001; }
   if(islandTrees) vegTime.value=performance.now()*.001;
-  if(remasterSky){remasterSky.position.copy(camera.position);remasterTime.value=performance.now()*.001;}
+  if(remasterSky){remasterSky.position.copy(camera.position);}
+  if(remasterSky || BIOME && BIOME.xWorld)remasterTime.value=performance.now()*.001;
+  if(BIOME && BIOME.xWorld && BIOME.xWorld.update) BIOME.xWorld.update(fdt,camera,featureGroup);
   renderer.render(scene, camera);
 }
 
@@ -5122,6 +6635,7 @@ window.__dfr = {
   map: function(){ return currentCourseKey; },
   explore: function(){ return { dist: Math.round(exploreDist),
     altAGL: Math.round((state.pos.y - terrainH(state.pos.x, state.pos.z)) * 10) / 10 }; },
+  expansion: function(){ var w=BIOME&&BIOME.xWorld; return w?{bounds:BIOME_WORLD,solidCells:Object.keys(xObGrid).length,hiddenGround:!!w.hideGround}:null; },
   start: function(){ started = true; var o=document.getElementById('startOverlay'); if(o) o.style.display='none'; },
   save: function(){ return SAVE; },
   openPanel: function(n){ openPanel(n); },
