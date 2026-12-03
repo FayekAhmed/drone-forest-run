@@ -5,7 +5,7 @@
 // worker only reads/writes the browser cache for this directory.
 // Bump CACHE on every shipped build so the next online visit swaps
 // the whole cache atomically.
-var CACHE = 'dfr-v20261203-living-forest';
+var CACHE = 'dfr-v20261203-celestial-lote';
 var ASSETS = [
   './',
   './index.html',

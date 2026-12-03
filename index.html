@@ -440,7 +440,7 @@
 <div id="startOverlay">
   <div id="startCard">
     <h1>🚁 Drone Forest <span>Run</span></h1>
-    <p class="sub" id="startSub">Nine huge free-fly worlds in your browser — the Swiss Alps, a deep forest, ice, lava fields, cherry blossom, desert dunes, an island, the Amazon and a river canyon. Real FPV <b>acro</b> flight: the throttle stays where you leave it, the attitude stays where you put it, and thrust pushes only along the drone — lean without adding throttle and you sink (<i>T·cosθ</i> holds you up, <i>T·sinθ</i> pushes you forward). No gates, no clock, no crash penalties — just fly.</p>
+    <p class="sub" id="startSub">Ten huge free-fly worlds in your browser — the Swiss Alps, a deep forest, ice, lava fields, cherry blossom, desert dunes, an island, the Amazon, a river canyon and Celestial Lote Valley. Real FPV <b>acro</b> flight: the throttle stays where you leave it, the attitude stays where you put it, and thrust pushes only along the drone — lean without adding throttle and you sink (<i>T·cosθ</i> holds you up, <i>T·sinθ</i> pushes you forward). No gates, no clock, no crash penalties — just fly.</p>
 
     <div class="ctlGrid">
       <div><span>Pitch</span><span><span class="kbd">W</span> / <span class="kbd">S</span></span></div>
@@ -465,6 +465,7 @@
     <div id="courseRow">
       <span class="modeLbl">MAP</span>
       <button type="button" class="modeBtn courseBtn on" data-course="alps-explore">🏔️ Explore · Swiss Alps</button>
+      <button type="button" class="modeBtn courseBtn" data-course="celestial-lote">🌿 Explore · Celestial Lote Valley</button>
       <button type="button" class="modeBtn courseBtn" data-course="forest-deep">🌲 Explore · Deep Forest</button>
       <button type="button" class="modeBtn courseBtn" data-course="ice-lake">🧊 Explore · Ice</button>
       <button type="button" class="modeBtn courseBtn" data-course="lava-fields">🌋 Explore · Lava</button>
@@ -519,7 +520,7 @@
 "use strict";
 /* ============================================================
    DRONE FOREST RUN — web preview mirroring the Roblox build
-   Nine free-fly Explore worlds with real FPV acro flight.
+   Ten free-fly Explore worlds with real FPV acro flight.
    (The timed courses and the arcade model were removed Dec 1, 2026.)
    ============================================================ */
 
@@ -617,6 +618,10 @@ var COURSES = {
     navLbl:'🌴 AMAZON', flashSub:'The river winds ahead through the jungle',
     playSub:'Free-fly the Amazon — follow the river through deep jungle, no clock.',
     spawnS:{x:-154, z:-520}, lookS:{x:107, z:200} },
+  'celestial-lote': { name:'Celestial Lote Valley', seed:20270111, count:0, par:30708, biome:'loteX', explore:true,
+    navLbl:'🌿 CELESTIAL LOTE VALLEY', flashSub:'An ancient tree, root arches and a falling river',
+    playSub:'Follow the glints into an ancient basin. Weave through the giant tree’s root arches, along the river and around the waterfalls.',
+    spawnS:{x:25,z:127}, lookS:{x:15,z:5} },
   'river-canyon': { name:'Rivers', seed:20270110, count:0, par:30708, biome:'riversX', explore:true,
     navLbl:'🏞️ RIVERS', flashSub:'The canyon runs ahead — follow the water',
     playSub:'Free-fly the river canyon — long water between the walls, no clock.',
@@ -686,7 +691,9 @@ function alpsGridToWorld(row, col){
   return { x: (col / 383 - 0.5) * ALPS_WORLD, z: (row / 383 - 0.5) * ALPS_WORLD };
 }
 var EXPLORE_MATTERHORN = alpsGridToWorld(379, 86);   // summit cell 4,256 m
-var EXPLORE_SPAWN      = alpsGridToWorld(336, 141);  // overlook NE of Zermatt, ≈1,639 m
+// Dry, gently sloped lookout east of Zermatt. The old ground-level pose
+// faced the next uphill bank, making a running map look like a green screen.
+var EXPLORE_SPAWN      = {x:-590,z:2664};            // ≈2,815 m
 var EXPLORE_VILLAGE    = alpsGridToWorld(350, 133);  // Zermatt itself, ≈1,654 m
 var EXPLORE_LAKE       = alpsGridToWorld(124, 98);   // Rhone valley floor, ≈618 m
 var EXPLORE_YAW = Math.atan2(EXPLORE_MATTERHORN.x - EXPLORE_SPAWN.x,
@@ -1242,6 +1249,75 @@ function islandElevation(x,z) {
   };
 })();
 
+// Celestial Lote Valley — original fantasy landscape, not a depiction of a religious narrative.
+var LOTE_WATER=-9;
+var LOTE_FALLS=[
+  {z:-860,x:-1480,end:-1020,w:35}, {z:1020,x:-1340,end:-925,w:24},
+  {z:-1840,x:-1690,end:-1320,w:29}
+];
+function loteGauss(v){return Math.exp(-v*v);}
+function loteCreek(z){return -930+260*Math.sin(z*.00092+.57)+126*Math.sin(z*.00230-.18);}
+function loteTrailX(z){return 118+37*Math.sin(z*.0048-1.36)-29*loteGauss((z-635)/270);}
+function loteElevation(x,z){
+  var c=loteCreek(z), r=Math.hypot(x,z*.91), a=Math.atan2(z,x), d=Math.abs(x-c);
+  var basin=(38+27*bFbm(x/690,z/680,9825))+(r/3500)*11;
+  var ring=bSmooth(880,3100,r), ribs=Math.pow(.52+.48*Math.cos(a*7.3+Math.sin(r*.0016)),1.55);
+  var mountains=ring*(205+255*ribs+150*bFbm(x/733,z/810,9827));
+  var north=470*loteGauss((x-450)/850)*loteGauss((z+2350)/520);
+  var east=210*loteGauss((x-1580)/460)*loteGauss((z-50)/1350);
+  var rolling=19*bFbm(x/192,z/205,9829)+8*bFbm(x/86,z/93,9830);
+  var high=basin+mountains+north+east+rolling;
+  var h=high*(.15+.85*bSmooth(100,335,d));
+  var waterWidth=85+31*Math.sin(z*.0014+.2)+18*Math.sin(z*.0039);
+  var riverF=bSmooth(waterWidth+123,waterWidth-18,d);
+  h=h*(1-riverF)+(-26+4*bFbm(x/250,z/230,9833))*riverF;
+  for(var j=0;j<LOTE_FALLS.length;j++){
+    var f=LOTE_FALLS[j], dz=z-f.z;
+    if(Math.abs(dz)>340||x<f.x-370||x>f.end+250)continue;
+    var shelf=(1-bSmooth(f.x+18,f.x+145,x))*bSmooth(f.x-310,f.x-40,x)*loteGauss(dz/167);
+    h+=122*shelf;
+    var cut=(1-bSmooth(0,77,Math.abs(dz)))*bSmooth(f.x-73,f.x-14,x)*(1-bSmooth(f.end-18,f.end+141,x));
+    h-=9*cut;
+  }
+  var center=1-bSmooth(228,555,Math.hypot(x,z));
+  h=h*(1-center)+center*(23+4*bFbm(x/210,z/207,9830));
+  if(z>-220&&z<660){
+    var trail=(1-bSmooth(16,82,Math.abs(x-loteTrailX(z))))*
+      bSmooth(-220,-125,z)*(1-bSmooth(560,660,z));
+    h=h*(1-trail)+trail*(23+3*Math.sin(z*.0045));
+  }
+  var launch=1-bSmooth(19,100,Math.hypot(x-125,z-635));
+  return h*(1-launch)+launch*29;
+}
+BIOMES.loteX=biomeExploreVariant(BIOMES.amazon,3800,310,null);
+Object.assign(BIOMES.loteX,{
+  seed:9849,vscale:1,shape:'lote',waterY:1000+LOTE_WATER,waterColor:0x5a8d83,feature:'none'
+});
+Object.assign(BIOMES.loteX.env,{
+  sky:['#526787','#8c9fb4','#d8bcab','#e6c6a9','#ccd2b3'],
+  fog:0xb7c4bf,fogNear:375,fogFar:1600,
+  hemiSky:0xdce1f5,hemiGround:0x547558,sun:0xffd497,apron:0x507157
+});
+Object.assign(BIOMES.loteX.props,{
+  treeH:[19,47],treeR:[6.6,12.9],spacing:10.8,treeMinE:1001,treeMaxE:1450,slopeMax:.98,
+  canopy:[[.055,.165,.055],[.089,.207,.061],[.119,.27,.102],[.051,.127,.045],[.163,.299,.105]],
+  trunk:[.32,.232,.156],rockColor:0x67695e
+});
+Object.assign(BIOMES.loteX.pal,{low:[.151,.253,.091],mid:[.163,.215,.105],high:[.204,.232,.142],rock:[.37,.33,.262],sand:null});
+BIOMES.loteX.remaster={
+  type:'lote',detail:.92,textureScale:.16,rockStart:.86,rockFull:.42,clouds:.47,foliage:'broadleaf',liquid:'river',
+  relief:function(x,z){return 1000+loteElevation(x,z);},
+  tint:function(e,ny,x,z,rgb){
+    var damp=bSmooth(1010,998,e)*.65;
+    var path=(z>-210 && z<725) ? (1-bSmooth(8,31,Math.abs(x-loteTrailX(z)+5*bFbm(x/150,z/100,9890))))*
+      bSmooth(-210,-62,z)*(1-bSmooth(645,725,z)) : 0;
+    var m=.57*path+.40*damp;
+    var shades=[.365,.263,.146], n=.92+.20*bNoise(x/35,z/40,9842);
+    for(var i=0;i<3;i++) rgb[i]=rgb[i]*(1-m)+shades[i]*n*m;
+    return rgb;
+  }
+};
+
 function biomeRaw(x,z){
   var e=biomeRawBase(x,z);
   var P=BIOME && BIOME.remaster;
@@ -1521,12 +1597,12 @@ function scatterBiome(){
     if(distToCourse(x, z) < TUNE.CorridorClear) return false;
     return true;
   }
-  var island = !!BIOME.islandDetail;
+  var island = !!BIOME.islandDetail, lote=BIOME===BIOMES.loteX;
   var tries = 0;
   while(trees.length < P.trees && tries < 300000){
     tries++;
     var x = rr(-half, half), z = rr(-half, half);
-    if(!clearOfCourse(x, z)) continue;
+    if(!clearOfCourse(x, z) || lote && (!loteScatterOK(x,z) || rng()>.13+.87*loteGroveWeight(x,z))) continue;
     var e = island ? 1000+islandSurface(x,z) : remasterGrid ? BIOME.ref+rmSurface(x,z)/BIOME.vscale : biomeRaw(x, z);
     if(island && e<1010) continue;
     if(island && e<1055 && rng()>0.46) continue;
@@ -1554,11 +1630,20 @@ function scatterBiome(){
     var hkB = Math.floor(x / HCELLB) + ':' + Math.floor(z / HCELLB);
     (treeHash[hkB] || (treeHash[hkB] = [])).push(tiB);
   }
+  if(lote){
+    // Sparse at the trail center, deliberately dense on both flanks.
+    var framing=[[90,592,29,9.7],[161,595,38,11.7],[75,568,23,8.2],[184,560,28,9.7],
+      [77,527,41,12.7],[173,519,21,8.5],[63,492,34,10.2],[194,493,45,12.8],
+      [62,623,19,8.1],[205,631,25,10.4],[50,604,37,13.1],[217,565,39,12.7],[98,614,34,12.5],[160,612,42,13.3]];
+    framing.forEach(function(s,i){
+      trees.push({x:s[0],z:s[1],y:terrainH(s[0],s[1]),h:s[2],r:s[3],tint:((i*7+2)%13)/13});
+    });
+  }
   tries = 0;
   while(rocks.length < P.rocks && tries < 60000){
     tries++;
     var x2 = rr(-half, half), z2 = rr(-half, half);
-    if(!clearOfCourse(x2, z2)) continue;
+    if(!clearOfCourse(x2, z2) || lote && !loteScatterOK(x2,z2)) continue;
     if(island && islandSurface(x2,z2)<-2) continue;
     if(BIOME.remaster && BIOME.remaster.liquid){
       var hl=BIOME.remaster.liquid==='lava'?BIOME.lavaY:BIOME.waterY;
@@ -1864,7 +1949,7 @@ function buildIslandOcean(){
 // renderer owns detail and the same sampled triangles are used for contact.
 var ALPS_REMASTER = {type:'alps', detail:.83, textureScale:.12, rockStart:.80, rockFull:.46,
   clouds:.51, foliage:'pine', sky:['#3376ab','#a9d4e8'], horizon:0xc6dce4};
-var RM_KIND={alps:0,forest:1,ice:2,lava:3,blossom:4,desert:5,amazon:6,rivers:7};
+var RM_KIND={alps:0,forest:1,ice:2,lava:3,blossom:4,desert:5,amazon:6,rivers:7,lote:8};
 var remasterGrid=null, remasterSky=null, remasterTime={value:0};
 function currentRemaster(){
   return terrainKind==='alps' ? ALPS_REMASTER : (BIOME && BIOME.remaster) || null;
@@ -1908,6 +1993,18 @@ function rmMaterial(P){
     mode===3 ? 'float fault=abs(islandNoise(q*.026)-.54);shade-=.12*(1.0-smoothstep(.019,.067,fault));' :
     mode===5 ? 'float dune=sin(dot(q,vec2(.37,.21))+5.4*islandNoise(q*.017));shade+=.14*dune*near;' :
     mode===7 ? 'float strata=sin(p.y*.175+1.65*islandNoise(q*.008));shade+=.071*strata;' :
+    mode===8 ? [
+      'float trailShift=(q.y-635.)/270.;float trailX=118.+37.*sin(q.y*.0048-1.36)-29.*exp(-trailShift*trailShift);',
+      'float edge=5.*(islandNoise(q*.052)-.5)+2.2*(islandNoise(q*.115)-.5);',
+      'float distanceToTrail=abs(q.x-trailX+edge);',
+      'float trail=(1.-smoothstep(9.,29.,distanceToTrail))',
+      '  *smoothstep(-216.,-68.,q.y)*(1.-smoothstep(655.,740.,q.y));',
+      'float dirt=islandNoise(q*.24)+.25*islandNoise(q*.50);',
+      'vec3 trailColor=mix(vec3(.19,.117,.061),vec3(.46,.32,.179),dirt*.73);',
+      'diffuseColor.rgb=mix(diffuseColor.rgb,trailColor,trail*.94);',
+      'float canopy=1.-smoothstep(65.,237.,length(q+vec2(8.,10.)));',
+      'shade*=1.-.29*canopy*(.28+.72*islandNoise(q*.024));'
+    ].join('\n') :
     mode===0 ? 'shade+=.045*near*sin(p.y*.22+2.2*islandNoise(q*.019));' :
     'shade+=.22*(islandNoise(q*.072)-.5);';
   m.customProgramCacheKey=function(){return 'dfr-rm-terrain-'+P.type;};
@@ -2653,12 +2750,20 @@ function buildForestMeshes(){
   if(islandTrees){
     scene.remove(islandTrees);
     var treeAssets=new Set();
-    islandTrees.traverse(function(o){if(o.isMesh){treeAssets.add(o.geometry);treeAssets.add(o.material);}});
+    islandTrees.traverse(function(o){
+      // In r128 geometry disposal does not release per-object instance
+      // matrix/color buffers. Notify the renderer before losing the mesh.
+      if(o.isInstancedMesh) o.dispose();
+      if(o.isMesh){treeAssets.add(o.geometry);treeAssets.add(o.material);}
+    });
     treeAssets.forEach(function(obj){obj.dispose();});
     islandTrees=null;
   }
   if(trunkMesh){
-    [trunkMesh,canMesh,rockMesh,shadowMesh].forEach(function(m){ if(m){ scene.remove(m); m.geometry.dispose(); if(m.material) m.material.dispose(); } });
+    [trunkMesh,canMesh,rockMesh,shadowMesh].forEach(function(m){
+      if(!m)return;
+      scene.remove(m);m.dispose();m.geometry.dispose();if(m.material)m.material.dispose();
+    });
   }
   trunkMesh=canMesh=rockMesh=shadowMesh=null;
   var island=BIOME && BIOME.islandDetail;
@@ -2718,8 +2823,8 @@ var houseWallMesh = null, houseRoofMesh = null;
 var HOUSE_WALLS = [[0.92,0.88,0.80],[0.85,0.76,0.62],[0.78,0.66,0.52],[0.95,0.93,0.88],[0.70,0.58,0.44]];
 var HOUSE_ROOFS = [[0.45,0.26,0.18],[0.36,0.30,0.28],[0.55,0.32,0.22],[0.30,0.28,0.30]];
 function buildVillageMeshes(){
-  if(houseWallMesh){ scene.remove(houseWallMesh); houseWallMesh.geometry.dispose(); houseWallMesh.material.dispose(); houseWallMesh = null; }
-  if(houseRoofMesh){ scene.remove(houseRoofMesh); houseRoofMesh.geometry.dispose(); houseRoofMesh.material.dispose(); houseRoofMesh = null; }
+  if(houseWallMesh){ scene.remove(houseWallMesh); houseWallMesh.dispose(); houseWallMesh.geometry.dispose(); houseWallMesh.material.dispose(); houseWallMesh = null; }
+  if(houseRoofMesh){ scene.remove(houseRoofMesh); houseRoofMesh.dispose(); houseRoofMesh.geometry.dispose(); houseRoofMesh.material.dispose(); houseRoofMesh = null; }
   if(!houses.length) return;
   houseWallMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
     new THREE.MeshLambertMaterial({color:0xffffff}), houses.length);
@@ -2761,12 +2866,266 @@ function buildLakeMesh(show){
 // spikes, cacti, fallen blossom petals. One group, rebuilt per map
 // switch and disposed with everything else; empty on the heightmap
 // maps (the Explore lake has its own builder above).
+// Landmark meshes for the Lote biome; no asset downloads and no per-frame allocations.
+var loteColliderGrid=null, LOTE_CELL=108;
+function loteScatterOK(x,z){
+  if(Math.hypot(x,z)<278) return false;
+  return !(z>90 && z<722 && Math.abs(x-loteTrailX(z))<34);
+}
+function loteGroveWeight(x,z){
+  var valley=1-bSmooth(500,2140,Math.abs(x-loteCreek(z)+170));
+  return Math.max(.16,Math.min(1,.20+.66*valley+.22*bNoise(x/560,z/520,9850)));
+}
+function lotePutCapsule(a,b,ra,rb){
+  var r=Math.max(ra,rb)+3, t={a:a,b:b,ra:ra,rb:rb};
+  for(var ix=Math.floor((Math.min(a.x,b.x)-r)/LOTE_CELL);ix<=Math.floor((Math.max(a.x,b.x)+r)/LOTE_CELL);ix++)
+    for(var iz=Math.floor((Math.min(a.z,b.z)-r)/LOTE_CELL);iz<=Math.floor((Math.max(a.z,b.z)+r)/LOTE_CELL);iz++){
+      var k=ix+':'+iz;(loteColliderGrid[k]||(loteColliderGrid[k]=[])).push(t);
+    }
+}
+function loteSoftContact(p,vel){
+  var row=loteColliderGrid[Math.floor(p.x/LOTE_CELL)+':'+Math.floor(p.z/LOTE_CELL)];
+  if(!row)return;
+  for(var pass=0;pass<2;pass++) for(var j=0;j<row.length;j++){
+    var q=row[j],a=q.a,b=q.b;
+    var x=b.x-a.x,y=b.y-a.y,z=b.z-a.z;
+    var t=Math.min(1,Math.max(0,((p.x-a.x)*x+(p.y-a.y)*y+(p.z-a.z)*z)/(x*x+y*y+z*z)));
+    var nx=p.x-a.x-x*t, ny=p.y-a.y-y*t, nz=p.z-a.z-z*t;
+    var r=q.ra+(q.rb-q.ra)*t+1.8,d2=nx*nx+ny*ny+nz*nz;
+    if(d2>=r*r)continue;
+    var d=Math.sqrt(d2);
+    if(d<.0001){nx=1;ny=0;nz=0;}else{nx/=d;ny/=d;nz/=d;}
+    var push=r-d;p.x+=push*nx;p.y+=push*ny;p.z+=push*nz;
+    var speed=vel.x*nx+vel.y*ny+vel.z*nz;
+    if(speed<0){vel.x-=speed*nx;vel.y-=speed*ny;vel.z-=speed*nz;}
+  }
+}
+function buildLoteLandmark(){
+  var group=new THREE.Group();group.name='Celestial Lote Valley landmark';loteColliderGrid={};
+  var rand=mulberry32(906173), tau=Math.PI*2, touch=IS_TOUCH_DEV;
+  var woodP=[],woodC=[],woodUv=[],woodI=[],leafP=[],leafC=[];
+  var V=function(x,y,z){return new THREE.Vector3(x,y,z);};
+  var baseY=terrainH(0,0);
+  function barkMaterial(){
+    var m=new THREE.MeshLambertMaterial({vertexColors:true});
+    m.customProgramCacheKey=function(){return 'lote-bark-v1';};
+    m.onBeforeCompile=function(sh){
+      sh.vertexShader='varying vec3 lotep;varying vec2 loteuv;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nlotep=position;loteuv=uv;');
+      sh.fragmentShader='varying vec3 lotep;varying vec2 loteuv;\n'+ISLAND_NOISE+'\n'+sh.fragmentShader.replace('#include <color_fragment>',[
+        '#include <color_fragment>',
+        'float n=islandNoise(lotep.xz*.059+lotep.y*.017);',
+        'float spine=sin(loteuv.x*103.6726+1.9*islandNoise(loteuv*vec2(8.,1.35))+.46*sin(loteuv.y*1.5));',
+        'float splits=smoothstep(.41,.91,spine)*(.22+.78*islandNoise(loteuv*vec2(34.,2.2)));',
+        'float fiber=islandNoise(loteuv*vec2(75.,5.2));',
+        'float dr=1.-smoothstep(240.,1300.,length(cameraPosition-lotep));',
+        'float sc=.76+.32*n+dr*(.39*(fiber-.5)-.31*splits+.14*spine);',
+        'float moss=smoothstep(.51,.76,islandNoise(lotep.xz*.037+vec2(.02*lotep.y)))*(.58+.42*n);',
+        'diffuseColor.rgb=mix(diffuseColor.rgb*sc,vec3(.092,.148,.056)*(.72+n*.72),moss*.77);'
+      ].join('\n'));
+    };
+    return m;
+  }
+  function woodTube(points,radii,sides,segments,collide){
+    var curve=new THREE.CatmullRomCurve3(points),rings=[],base=woodP.length/3;
+    var arc=0, prev=null, oldR=0, phase=rand()*tau;
+    for(var i=0;i<=segments;i++){
+      var t=i/segments,p=curve.getPoint(t),d=curve.getTangent(t).normalize();
+      var a=d.clone().cross(Math.abs(d.y)<.87?V(0,1,0):V(0,0,1)).normalize();
+      // Align the seam to the preceding frame, avoiding a flip at angled limbs.
+      if(i){ a = rings[i-1].clone().addScaledVector(d,-rings[i-1].dot(d)).normalize(); }
+      if(a.lengthSq()<.1)a=d.clone().cross(V(0,0,1)).normalize();
+      rings.push(a);
+      var b=d.clone().cross(a).normalize(), u=t*(radii.length-1), k=Math.min(radii.length-2,Math.floor(u));
+      var rad=radii[k]+(radii[k+1]-radii[k])*(u-k);
+      if(prev){arc+=prev.distanceTo(p);if(collide)lotePutCapsule(prev,p,oldR*.88,rad*.88);}
+      prev=p;oldR=rad;
+      for(var j=0;j<=sides;j++){
+        var q=tau*(j%sides)/sides,w=.99+.085*Math.sin(q*3.0+phase+t*4)+.090*Math.sin(q*5.0-phase+t*3);
+        var root=p.clone().addScaledVector(a,Math.cos(q)*rad*w).addScaledVector(b,Math.sin(q)*rad*w);
+        woodP.push(root.x,root.y,root.z);woodUv.push(j/sides,arc/42);
+        var tint=.73+.17*Math.sin(q*4+phase)+.16*rand();
+        woodC.push(.255*tint,.179*tint,.127*tint);
+        if(i<segments && j<sides){var h=base+i*(sides+1)+j,n=h+sides+1;woodI.push(h,h+1,n+1,h,n+1,n);}
+      }
+    }
+  }
+  function p(x,y,z){return V(x,baseY+y,z);}
+  function bladeTri(a,b,c,r,g,bl){
+    leafP.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);
+    leafC.push(r,g,bl,r*.91,g*.92,bl*.9,r*1.03,g*1.02,bl*1.02);
+  }
+  function blade(c,ang,l,w,r,g,b,fall){
+    var x=Math.cos(ang),z=Math.sin(ang),a=c.clone();
+    var m=V(c.x+x*l*.56,c.y+l*.23,c.z+z*l*.56);
+    var u=V(m.x-z*w,m.y-l*.09,m.z+x*w),v=V(m.x+z*w,m.y-l*.094,m.z-x*w);
+    var end=V(c.x+x*l,c.y+l*fall,c.z+z*l);
+    bladeTri(a,u,m,r,g,b);bladeTri(m,u,end,r,g,b);
+    bladeTri(a,m,v,r,g,b);bladeTri(m,end,v,r,g,b);
+  }
+  function canopy(c,radius,count,light){
+    for(var j=0;j<count;j++){
+      var theta=rand()*tau, rr=radius*Math.sqrt(rand()), h=(rand()-.38)*radius*.64;
+      var pt=V(c.x+Math.cos(theta)*rr,c.y+h,c.z+Math.sin(theta)*rr);
+      var k=.72+.55*rand(), goldF=light*(.36+.64*rand());
+      var r=(.082+.084*goldF)*k,g=(.199+.103*goldF)*k,b=(.055+.019*goldF)*k;
+      var l=6.4+9.2*rand();
+      blade(pt,rand()*tau,l,l*(.24+.12*rand()),r,g,b,-.13+(rand()-.5)*.30);
+    }
+  }
+  // Braided trunk: three overlapping sweeping buttresses with asymmetric secondary boughs.
+  woodTube([p(0,-13,0),p(0,50,2),p(9,114,-6),p(-7,184,-10),p(-25,254,0),p(-34,302,-14)],
+    [61,48,43,38,28,4],touch?13:19,23,true);
+  woodTube([p(-35,-9,24),p(-25,32,20),p(-17,93,17),p(-13,169,0),p(-35,223,12)],
+    [29,24,19,13,1.3],touch?8:12,15,true);
+  woodTube([p(43,-8,-21),p(39,46,-18),p(48,107,-29),p(51,161,-41),p(35,209,-32)],
+    [24,21,17,12,2],touch?8:12,15,true);
+  // Landmark root arch across the approach corridor. The tube is not filled beneath it.
+  function ground(x,z,depth){return V(x,terrainH(x,z)+depth,z);}
+  woodTube([p(27,14,25),p(48,34,70),p(81,64,92),p(130,76,111),p(174,53,134),
+            ground(209,161,21),ground(254,197,-3),ground(302,198,-5)],
+    [31,27,19,15,12,11,6,2],touch?10:14,27,true);
+  // Three further arches offset around the clearing with separate forest approaches.
+  for(var k=0;k<5;k++){
+    var angle=.46+k*tau/5+rand()*.36, cx=Math.cos(angle), cz=Math.sin(angle);
+    var reach=180+73*rand(), side=(rand()-.5)*102, high=38+32*rand();
+    if(k===0){angle=2.11;cx=Math.cos(angle);cz=Math.sin(angle);}
+    function gp(d,s,y){var x=cx*d-cz*s,z=cz*d+cx*s;return ground(x,z,y);}
+    woodTube([gp(25,0,9),gp(59,-7,high*.61),gp(110,side*.38,high),
+              gp(reach*.70,side*.72,high*.76),gp(reach,side,7),gp(reach+48,side*.71,-5)],
+      [25,19,14,11,7,1.3],touch?8:12,19,true);
+    var sign=k%2===0?-1:1;
+    woodTube([gp(reach*.70,side*.72,high*.76),gp(reach*.91,side+sign*32,11),gp(reach+72,side+sign*78,-4)],
+      [8,5,1],8,9,true);
+  }
+  // 13 main limbs, tapering into split twigs and breezy individual leaf sprays.
+  for(var a=0;a<13;a++){
+    var ang=a*2.396+rand()*.49, dx=Math.cos(ang),dz=Math.sin(ang);
+    var h=124+a*11.2, spread=(213+96*rand())*(1-a*.021);
+    var sx=-dz,sz=dx, sway=(rand()-.5)*65, rise=42+62*rand();
+    var start=p(dx*18,h,dz*18), bend=p(dx*92,h+34,dz*92);
+    var fork=p(dx*(spread*.68)+sx*sway,h+rise*.78,dz*(spread*.68)+sz*sway);
+    var tip=p(dx*spread+sx*sway,h+rise,dz*spread+sz*sway);
+    woodTube([start,bend,fork,tip],[25-a*.69,16-a*.41,9-a*.29,2.25],touch?8:11,14,true);
+    canopy(tip,40+14*rand(),touch?103:180,.48+rand()*.4);
+    for(var j=0;j<4;j++){
+      var at=.2+j*.19, head=bend.clone().lerp(tip,at), sign=j%2?1:-1;
+      var branchAng=ang+sign*(.49+rand()*.61), length=37+57*rand();
+      var ex=Math.cos(branchAng)*length,ez=Math.sin(branchAng)*length;
+      var knee=V(head.x+ex*.62,head.y+9+19*rand(),head.z+ez*.62);
+      var end=V(head.x+ex,head.y+19+30*rand(),head.z+ez);
+      woodTube([head,knee,end],[8.1-j*.56,4.6-j*.43,.68],touch?5:7,9,false);
+      canopy(end,27+15*rand(),touch?68:127,.50+rand()*.44);
+      if(j%2===0){
+        var bud=V(knee.x+14*sign*sx,knee.y+22,knee.z+14*sign*sz);
+        woodTube([knee,bud],[3.5,.52],5,4,false);
+        canopy(bud,smallSprayRadius(a),touch?38:68,.41+rand()*.54);
+      }
+    }
+  }
+  function smallSprayRadius(a){return 15+(a%4)*3.2;}
+  function geometry(pos,cols){
+    var g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+    return g;
+  }
+  var wood=geometry(woodP,woodC);
+  wood.setIndex(woodI);wood.setAttribute('uv',new THREE.Float32BufferAttribute(woodUv,2));wood.computeVertexNormals();
+  group.add(new THREE.Mesh(wood,barkMaterial()));
+  var leaves=geometry(leafP,leafC);leaves.computeVertexNormals();
+  var leafMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  group.add(new THREE.Mesh(leaves,leafMat));
+
+  // Fern crowns clustered off the route. Individual green blade silhouettes at pilot height.
+  leafP=[];leafC=[];
+  for(var j=0;j<(touch?920:1490);j++){
+    var z=-54+rand()*720, x=loteTrailX(z)+(j%2?1:-1)*(23+220*Math.pow(rand(),1.8));
+    if(j%3===0){x=(rand()-.5)*980;z=(rand()-.26)*1140;}
+    if(j<140){
+      z=568+52*rand();x=loteTrailX(z)+(j%2?1:-1)*(13+29*rand());
+    }
+    if(!loteScatterOK(x,z) && Math.abs(x-loteTrailX(z))<(j<140?13:23))continue;
+    if(terrainH(x,z)<LOTE_WATER+4 || slopeAt(x,z)>.94)continue;
+    var low=ground(x,z,.08), angle=rand()*tau;
+    var sz=2.4+2.7*rand(), shade=.80+rand()*.28;
+    for(var r=0;r<5;r++) blade(low,angle+r*tau/5,sz*(.62+rand()*.65),.52+.75*rand(),.100*shade,.226*shade+rand()*.073,.067,.18+rand()*.12);
+    if(j%8===0 && z>300){
+      var tip=V(low.x,low.y+1.5+rand()*1.4,low.z);
+      blade(low,angle+.7,2.6,.37,.124,.31,.09,.30);
+      for(var pe=0;pe<5;pe++)blade(tip,angle+pe*tau/5,.68+rand()*.35,.22,.75,.73,.46,.10);
+    }
+  }
+  var ferns=geometry(leafP,leafC);ferns.computeVertexNormals();group.add(new THREE.Mesh(ferns,leafMat));
+  LOTE_FALLS.forEach(function(f){group.add(loteWaterfall(f));});
+
+  // Low-intensity amber and pale-green glints are points, not dynamic lights.
+  var sparks=[],sparkCol=[];
+  for(var j=0;j<(touch?250:365);j++){
+    var th=rand()*tau, rad=42+340*Math.sqrt(rand()),px=Math.cos(th)*rad,pz=Math.sin(th)*rad;
+    sparks.push(px,terrainH(px,pz)+5+205*Math.pow(rand(),2.2),pz);
+    var q=rand();sparkCol.push(q>.25?.92:.60,q>.25?.73:.86,q>.25?.41:.61);
+  }
+  var gs=geometry(sparks,sparkCol);
+  var pointMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexColors:true,
+    uniforms:{loteTime:remasterTime},
+    vertexShader:[
+      'uniform float loteTime;varying vec3 glint;varying float fade;',
+      'void main(){vec3 p=position;float k=p.x*.115+p.z*.063+p.y*.043;',
+      'p.x+=sin(k+loteTime*.42)*2.2;p.z+=cos(k*.8+loteTime*.31)*2.4;p.y+=sin(k+loteTime*.72)*1.55;',
+      'vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;',
+      'gl_PointSize=clamp(410./max(30.,-mv.z),1.,5.8);',
+      'fade=(1.-smoothstep(220.,700.,-mv.z))*(.18+.55*pow(.5+.5*sin(k+loteTime),2.));glint=color;}'
+    ].join('\n'),
+    fragmentShader:[
+      'varying vec3 glint;varying float fade;',
+      'void main(){float r=length(gl_PointCoord-.5);float glow=1.-smoothstep(.02,.48,r);',
+      'gl_FragColor=vec4(glint,glow*glow*fade);}'
+    ].join('\n')});
+  group.add(new THREE.Points(gs,pointMat));
+  return group;
+}
+function loteWaterfall(f){
+  var pos=[],uv=[],idx=[],seg=53;
+  // Continue across the rocky apron until the moving water meets the creek.
+  var target=loteCreek(f.z+13)-33;
+  for(var j=0;j<=seg;j++){
+    var t=j/seg,x=f.x+(target-f.x)*t,cv=f.z+Math.sin(t*2.4)*17;
+    for(var i=0;i<=4;i++){
+      var a=(i*.25-.5)*2,w=f.w*(.65+.35*Math.sin(.82+t*2.7)),z=cv+w*a+3*Math.sin(t*3.5+a);
+      var y=Math.max(LOTE_WATER+.32,terrainH(x,z)+1.4+.74*(1-a*a));
+      pos.push(x,y,z);uv.push(i*.25,t*Math.abs(target-f.x)/110);
+      if(j<seg && i<4){var k=j*5+i;idx.push(k,k+1,k+6,k,k+6,k+5);}
+    }
+  }
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
+  var mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,depthWrite:false,transparent:true,fog:true,
+    uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{loteTime:{value:0}}]),
+    vertexShader:[
+      '#include <fog_pars_vertex>','varying vec2 fuv;',
+      'void main(){fuv=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;',
+      '#include <fog_vertex>','}'
+    ].join('\n'),
+    fragmentShader:[ISLAND_NOISE,'#include <fog_pars_fragment>','varying vec2 fuv;uniform float loteTime;',
+      'void main(){float t=fuv.y-loteTime*.78;float edge=smoothstep(.0,.13,fuv.x)*(1.-smoothstep(.87,1.,fuv.x));',
+      'float n=islandNoise(vec2(fuv.x*8.,t*2.2));float l=islandNoise(vec2(fuv.x*21.,t*1.17));',
+      'vec3 c=mix(vec3(.27,.56,.58),vec3(.88,.95,.91),clamp(n*.72+l*.46,0.,1.));',
+      'gl_FragColor=vec4(c,edge*(.46+n*.40));','#include <fog_fragment>','}'
+    ].join('\n')});
+  mat.uniforms.loteTime=remasterTime;
+  return new THREE.Mesh(g,mat);
+}
+
 var featureGroup = null;
 function buildFeatureMeshes(){
+  loteColliderGrid=null;
   if(featureGroup){
     scene.remove(featureGroup);
     var propAssets=new Set();
     featureGroup.traverse(function(ch){
+      if(ch.isInstancedMesh) ch.dispose();
       if(ch.geometry) propAssets.add(ch.geometry);
       if(ch.material) propAssets.add(ch.material);
     });
@@ -2787,6 +3146,7 @@ function buildFeatureMeshes(){
     }
   }
   if(!BIOME){scene.add(featureGroup);return;}
+  if(BIOME===BIOMES.loteX) featureGroup.add(buildLoteLandmark());
   if(BIOME.islandDetail){
     islandSky=buildIslandSky();
     featureGroup.add(islandSky,buildIslandOcean());
@@ -3937,6 +4297,7 @@ function collide(dt){
     }
     return false;
   }
+  if(loteColliderGrid) loteSoftContact(p,state.vel);
   var tc = colCandidates(treeGrid, p.x, p.z, _treeCand);
   for(var ti=0;ti<tc.length;ti++){
     var t = trees[tc[ti]]; if(p.y > t.y + t.h + t.r + 2) continue;
